@@ -1,0 +1,59 @@
+# Nền hạ tầng cho AI SRE agent: chỉ gồm image có sẵn, chưa có code của dự án.
+# Backend agent và dashboard sẽ được thêm vào cuối file ở bước sau.
+#
+# Lưu ý cho Docker cloud sandbox: KHÔNG dùng healthcheck / depends_on.condition: service_healthy,
+# vì docker exec và healthcheck có thể chạy nhầm filesystem (xem README, mục Giới hạn).
+
+name: ai-sre
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sre}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD trong .env}
+      POSTGRES_DB: agent                      # checkpoint của LangGraph
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro   # tạo thêm DB "litellm"
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    restart: unless-stopped
+    volumes:
+      - qdrant:/qdrant/storage
+    ports:
+      - "127.0.0.1:6333:6333"                 # REST + dashboard tại /dashboard
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sre}:${POSTGRES_PASSWORD}@postgres:5432/litellm
+      STORE_MODEL_IN_DB: "False"
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      - postgres                              # chỉ thứ tự khởi động; LiteLLM tự thử kết nối lại
+
+  # ---- thêm ở bước sau (cần code của dự án) ----
+  # agent-backend:
+  #   build: ../agent-backend
+  #   network_mode: host                      # để dùng kubeconfig k3s 127.0.0.1:6443
+  #   env_file: .env
+  #   volumes: ["${HOME}/.kube/config:/root/.kube/config:ro"]
+  # frontend:
+  #   build: ../frontend
+  #   network_mode: host                      # Streamlit ở 127.0.0.1:8501
+  #   volumes: ["${HOME}/.kube/config:/root/.kube/config:ro"]
+
+volumes:
+  pgdata: {}
+  qdrant: {}

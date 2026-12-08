@@ -1,0 +1,35 @@
+# Hai "tên ảo" mà agent sẽ gọi: cheap và strong. Đổi nhà cung cấp chỉ cần sửa file này.
+# Kiểm tra tên model chính xác trên trang của nhà cung cấp trước khi dùng.
+model_list:
+  - model_name: cheap
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: strong
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  # Ví dụ khác (bỏ comment và xoá cái không dùng):
+  # - model_name: strong
+  #   litellm_params:
+  #     model: bedrock/us.amazon.nova-pro-v1:0
+  #     aws_region_name: us-west-2
+  #     aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+  #     aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+  # - model_name: strong
+  #   litellm_params:
+  #     model: openai/gpt-4.1
+  #     api_key: os.environ/OPENAI_API_KEY
+
+router_settings:
+  num_retries: 2
+  fallbacks:
+    - cheap: [strong]            # cheap lỗi hoặc hết quota → tự chuyển strong
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY     # agent gọi LiteLLM bằng key này
+
+litellm_settings:
+  drop_params: true              # bỏ tham số mà model không hỗ trợ thay vì báo lỗi
