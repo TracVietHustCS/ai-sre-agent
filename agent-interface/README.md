@@ -21,11 +21,11 @@ Mở http://localhost:8501.
 DASHBOARD_MOCK=0 AGENT_BACKEND_URL=http://localhost:8000 streamlit run app.py
 ```
 
-Hoặc dùng qua Docker (port `3000` để khớp với `docker-compose.yml` của repo gốc):
+Hoặc dùng qua Docker (port `8501` để khớp với `infra/docker-compose.yml`):
 
 ```bash
 docker build -t ai-sre-interface .
-docker run -p 3000:3000 -e DASHBOARD_MOCK=1 ai-sre-interface
+docker run -p 8501:8501 -e DASHBOARD_MOCK=1 ai-sre-interface
 ```
 
 ## Hợp đồng API với `agent-backend` (FastAPI)
