@@ -95,7 +95,8 @@ Toàn bộ viết bằng Terraform ở [`infra/aws-bedrock/`](../../infra/aws-be
 - [x] Group `ai-sre-bedrock-users` gắn policy trên. Mỗi thành viên 1 IAM user `ai-sre-<tên>` trong group, chỉ có access key, không có mật khẩu console.
 - [x] AWS Budgets $15/tháng cho cả tài khoản, gửi về 1 email ở 50%, 80%, 100% và khi dự báo vượt 100%.
 - [x] `allowed_account_ids` trong provider để không apply nhầm sang tài khoản khác.
-- [ ] `terraform apply`, xác nhận mail đăng ký Budget, gửi key **riêng** cho từng người.
+- [x] `terraform apply` (2026-12-11). Policy đã kiểm tra bằng key thật: 4 model qua được IAM, model khác và `ListFoundationModels` bị `AccessDenied`.
+- [ ] Gửi key **riêng** cho từng người sau khi gọi thử model thành công.
 
 **Xong khi:** key của một thành viên gọi được 4 model đã chọn và bị từ chối với model khác.
 

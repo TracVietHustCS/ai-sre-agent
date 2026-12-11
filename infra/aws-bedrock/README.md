@@ -34,7 +34,9 @@ terraform apply
 
 `allowed_account_ids` trong provider làm Terraform **từ chối chạy** nếu profile trỏ sang tài khoản khác.
 
-Sau khi apply, AWS gửi mail xác nhận đăng ký nhận cảnh báo Budget. Mở mail và bấm xác nhận, nếu không sẽ không nhận được cảnh báo.
+Cảnh báo Budget gửi thẳng tới email trong `budget_alert_emails`, **không cần xác nhận đăng ký** (chỉ kênh SNS mới cần). Mail đến từ `budgets@costalerts.amazonaws.com`, nên kiểm tra cả thư mục Spam.
+
+Tài khoản mới còn được AWS tự bật **Cost Anomaly Detection** (miễn phí, gửi về email root, ngưỡng mặc định $100). Không liên quan đến Terraform này, để nguyên cũng được.
 
 ## Phát key cho thành viên
 
