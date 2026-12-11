@@ -1,0 +1,68 @@
+# CẤU HÌNH CHO EVAL: giống config.yaml nhưng KHÔNG có fallbacks,
+# để mỗi lượt chắc chắn chạy đúng model được chọn (số liệu không lẫn model).
+# Dùng: LITELLM_CONFIG=config.eval.yaml docker compose up -d litellm
+#
+# Hai "tên ảo" mà agent sẽ gọi: cheap và strong. Đổi nhà cung cấp chỉ cần sửa file này.
+# Nhà cung cấp chính: Amazon Bedrock (us-east-1). Thiết kế: docs/design/bedrock.md
+# Key AWS của từng người nằm trong infra/.env (xem infra/aws-bedrock/README.md).
+#
+# Giá khai báo thủ công (USD/token) vì LiteLLM có thể chưa biết giá model mới.
+# Thiếu giá thì chi phí ghi là 0 và max_budget mất tác dụng.
+model_list:
+  - model_name: cheap
+    litellm_params:
+      model: bedrock/converse/amazon.nova-micro-v1:0
+      aws_region_name: us-east-1
+      aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+      aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+      input_cost_per_token: 0.000000035   # $0,035 / 1M
+      output_cost_per_token: 0.00000014   # $0,14 / 1M
+
+  - model_name: strong
+    litellm_params:
+      model: bedrock/converse/global.anthropic.claude-haiku-5-5
+      aws_region_name: us-east-1
+      aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+      aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+      input_cost_per_token: 0.0000001     # $0,10 / 1M
+      output_cost_per_token: 0.0000005    # $0,50 / 1M
+
+  # Dự phòng: LiteLLM tự chuyển sang khi model chính lỗi (xem fallbacks)
+  - model_name: cheap-backup
+    litellm_params:
+      model: bedrock/converse/amazon.nova-lite-v1:0
+      aws_region_name: us-east-1
+      aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+      aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+      input_cost_per_token: 0.00000006    # $0,06 / 1M
+      output_cost_per_token: 0.00000024   # $0,24 / 1M
+
+  - model_name: strong-backup
+    litellm_params:
+      model: bedrock/converse/openai.gpt-oss-120b-1:0
+      aws_region_name: us-east-1
+      aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+      aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+      input_cost_per_token: 0.00000015    # $0,15 / 1M
+      output_cost_per_token: 0.0000006    # $0,60 / 1M
+
+  # Không có key AWS? Tạm dùng nhà cung cấp khác (bỏ comment, comment khối Bedrock tương ứng):
+  # - model_name: cheap
+  #   litellm_params:
+  #     model: gemini/gemini-2.5-flash
+  #     api_key: os.environ/GEMINI_API_KEY
+  # - model_name: strong
+  #   litellm_params:
+  #     model: anthropic/claude-sonnet-4-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  num_retries: 2               # thử lại cùng model; không chuyển sang model khác
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY     # agent gọi LiteLLM bằng key này
+
+litellm_settings:
+  drop_params: true              # bỏ tham số mà model không hỗ trợ thay vì báo lỗi
+  max_budget: 2.5                # USD cho LiteLLM trên máy này; vượt là chặn
+  budget_duration: 30d

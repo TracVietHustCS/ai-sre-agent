@@ -36,8 +36,8 @@ Bên trong sandbox:
 
 ```bash
 git clone https://github.com/TracVietHustCS/ai-sre-agent.git && cd ai-sre-agent/infra
-cp .env.example .env && nano .env        # điền mật khẩu Postgres, LITELLM_MASTER_KEY, key LLM
-nano litellm/config.yaml                 # chọn model cho cheap và strong
+cp .env.example .env && nano .env        # điền mật khẩu Postgres, LITELLM_MASTER_KEY, key AWS của bạn
+# litellm/config.yaml đã trỏ cheap/strong sang Amazon Bedrock (docs/design/bedrock.md)
 bash bootstrap.sh
 ```
 
@@ -68,7 +68,7 @@ Sandbox chặn mọi domain chưa được cho phép. Cần mở cho:
 | Clone repo | `github.com` |
 | Cài k3s | `get.k3s.io`, `github.com`, `objects.githubusercontent.com` (binary k3s tải từ GitHub releases) |
 | Kéo image | Docker Hub (`registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com`), `ghcr.io`, `pkg-containers.githubusercontent.com` |
-| Gọi LLM | endpoint của nhà cung cấp, ví dụ `generativelanguage.googleapis.com`, `api.anthropic.com` |
+| Gọi LLM | Amazon Bedrock: `bedrock-runtime.us-east-1.amazonaws.com`. Nếu dùng nhà cung cấp khác: `generativelanguage.googleapis.com`, `api.anthropic.com` |
 
 Cách thêm domain: xem lệnh network policy của cloud trong tài liệu (`sbx --cloud ...`). Nếu `bootstrap.sh` dừng ở bước cài k3s hay kéo image, thường là do thiếu domain ở bảng trên.
 
@@ -81,6 +81,26 @@ Cách thêm domain: xem lệnh network policy của cloud trong tài liệu (`sb
 ## Chạy trên máy Linux thường
 
 Cần Docker có compose plugin và quyền sudo. Các bước giống hệt phần "Bên trong sandbox".
+
+## LiteLLM với Amazon Bedrock
+
+- `cheap` = Nova Micro, `strong` = Claude Haiku 5.5; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (gpt-oss-120b).
+- Key AWS là **key riêng của bạn**, xin người giữ tài khoản AWS ([`aws-bedrock/README.md`](aws-bedrock/README.md)), điền vào `.env`.
+- `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.
+
+**Chạy eval:** dùng cấu hình không fallback, để mỗi lượt chắc chắn chạy đúng model được chọn:
+
+```bash
+LITELLM_CONFIG=config.eval.yaml docker compose up -d litellm   # bật cấu hình eval
+docker compose up -d litellm                                  # quay lại cấu hình thường
+```
+
+**Kéo image LiteLLM chậm:** image khoảng 3,7 GB. Nếu kéo từ `ghcr.io` quá chậm, kéo bản giống hệt trên Docker Hub rồi đặt lại tên:
+
+```bash
+docker pull litellm/litellm:main-stable
+docker tag litellm/litellm:main-stable ghcr.io/berriai/litellm:main-stable
+```
 
 ## Lệnh hay dùng
 
