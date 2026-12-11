@@ -1,0 +1,69 @@
+# infra/aws-bedrock: quyền gọi Amazon Bedrock
+
+Terraform tạo phần AWS để LiteLLM gọi được Bedrock. Thiết kế chi tiết: [`docs/design/bedrock.md`](../../docs/design/bedrock.md).
+
+```
+Tài khoản AWS đồ án (us-east-1)
+├── IAM policy  ai-sre-bedrock-invoke     chỉ InvokeModel* trên 4 model
+├── IAM group   ai-sre-bedrock-users      gắn policy trên
+├── IAM user    ai-sre-<thành viên> × 6   mỗi người 1 access key, không có console
+└── Budget      ai-sre-monthly            $15/tháng, mail ở 50/80/100% và khi dự báo vượt
+```
+
+| Model | Vai trò trong LiteLLM | Cách gọi |
+|---|---|---|
+| `amazon.nova-micro-v1:0` | `cheap` | trực tiếp |
+| `global.anthropic.claude-haiku-5-5` | `strong` | inference profile `global.` |
+| `amazon.nova-lite-v1:0` | `cheap-backup` | trực tiếp |
+| `openai.gpt-oss-120b-1:0` | `strong-backup` | trực tiếp |
+
+## Ai chạy
+
+Chỉ **một người giữ tài khoản AWS** chạy Terraform, bằng profile IAM admin (`ai-sre`). Thành viên khác không cần cài Terraform, chỉ nhận access key.
+
+## Chạy lần đầu
+
+```bash
+cd infra/aws-bedrock
+cp terraform.tfvars.example terraform.tfvars   # điền account_id, members, email
+aws login --profile ai-sre                      # đăng nhập IAM user admin, KHÔNG dùng root
+terraform init
+terraform plan                                  # xem trước, chưa tạo gì
+terraform apply
+```
+
+`allowed_account_ids` trong provider làm Terraform **từ chối chạy** nếu profile trỏ sang tài khoản khác.
+
+Sau khi apply, AWS gửi mail xác nhận đăng ký nhận cảnh báo Budget. Mở mail và bấm xác nhận, nếu không sẽ không nhận được cảnh báo.
+
+## Phát key cho thành viên
+
+```bash
+terraform output access_key_ids                                      # ID, không bí mật
+terraform output -json secret_access_keys | jq -r '."an.nguyen"'       # secret của một người
+```
+
+Gửi **riêng** cho từng người qua tin nhắn cá nhân, không gửi vào nhóm chat. Người nhận điền vào `infra/.env` trên máy mình:
+
+```
+AWS_ACCESS_KEY_ID=AKIA...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+## Thêm, bớt người, xoay key
+
+- Thêm/bớt: sửa `members` trong `terraform.tfvars`, rồi `terraform apply`.
+- Lộ key của một người: `terraform apply -replace='aws_iam_access_key.member["an.nguyen"]'` để tạo key mới, key cũ bị xoá.
+
+## Bảo mật
+
+- `terraform.tfstate` chứa **secret của mọi key dạng plaintext**. File này đã gitignore và chỉ nằm trên máy người chạy. Không gửi, không commit, không để vào thư mục đồng bộ cloud.
+- Policy chỉ cho gọi đúng 4 model. Lộ key thì chỉ tốn tiền gọi model, không làm được gì khác với tài khoản.
+- Budget **chỉ cảnh báo, không chặn**. Lớp chặn thật là `max_budget` trong LiteLLM trên từng máy (khoảng $2,5/người).
+- Lần gọi Claude đầu tiên trong tài khoản có thể cần quyền AWS Marketplace. Nên gọi thử một lần bằng user admin trước khi phát key.
+
+## Dọn dẹp khi xong đồ án
+
+```bash
+terraform destroy    # xoá user, key, group, policy, budget
+```

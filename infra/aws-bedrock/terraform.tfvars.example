@@ -1,0 +1,14 @@
+# Sao chép thành terraform.tfvars rồi điền. terraform.tfvars đã gitignore.
+account_id = "123456789012"
+
+# Tên viết tắt từng thành viên, ví dụ "an.nguyen". Mỗi tên thành IAM user ai-sre-<tên>
+members = [
+  "member1",
+  "member2",
+  "member3",
+  "member4",
+  "member5",
+  "member6",
+]
+
+budget_alert_emails = ["ban@example.com"]
