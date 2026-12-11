@@ -1,0 +1,8 @@
+# State chứa access key dạng plaintext: KHÔNG BAO GIỜ commit
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+# Chứa email, account ID: giữ trên máy
+terraform.tfvars
+*.auto.tfvars
