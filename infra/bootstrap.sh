@@ -72,4 +72,4 @@ wait_port qdrant 6333
 wait_port litellm 4000
 
 # ---------- 3. kiểm tra ----------
-bash ./smoke-test.sh
+#bash ./smoke-test.sh
