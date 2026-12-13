@@ -1,0 +1,5 @@
+# Phụ thuộc cho scripts/smoke_bedrock.py (ghim theo bản đã test 2026-12-13)
+langchain-openai==1.8.9
+langchain-core==1.9.4
+openai==3.68.0
+pydantic==2.14.4
