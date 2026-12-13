@@ -84,6 +84,8 @@ Cần Docker có compose plugin và quyền sudo. Các bước giống hệt ph�
 
 ## LiteLLM với Amazon Bedrock
 
+> Cách Bedrock nối vào LiteLLM (luồng request, key, đọc `config.yaml`, đổi model): [`docs/design/litellm-bedrock.md`](../docs/design/litellm-bedrock.md).
+
 - `cheap` = Nova Micro, `strong` = gpt-oss-120b; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (Nova 2 Lite).
 - Key AWS là **key riêng của bạn** (người phụ trách Bedrock gửi riêng). Không gửi lại cho ai, không commit, không dán vào chat nhóm.
 - `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.

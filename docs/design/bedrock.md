@@ -122,6 +122,8 @@ Toàn bộ viết bằng Terraform ở [`infra/aws-bedrock/`](../../infra/aws-be
 
 ### Bước 3: LiteLLM (1 ngày)
 
+> Giải thích đầy đủ cách nối, đọc config và đổi model: [`litellm-bedrock.md`](litellm-bedrock.md).
+
 Leader dựng service LiteLLM trong Docker Compose (`infra/docker-compose.yml`), chạy local trên máy từng người. Phần này chỉ sửa `infra/litellm/config.yaml` và `infra/.env.example`.
 
 - [ ] Sửa `infra/litellm/config.yaml`, giữ các thiết lập sẵn có của leader (`master_key`, `drop_params`, `num_retries`):
