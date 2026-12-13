@@ -20,12 +20,12 @@ model_list:
 
   - model_name: strong
     litellm_params:
-      model: bedrock/converse/global.anthropic.claude-haiku-5-5
+      model: bedrock/converse/openai.gpt-oss-120b-1:0
       aws_region_name: us-east-1
       aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
       aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
-      input_cost_per_token: 0.0000001     # $0,10 / 1M
-      output_cost_per_token: 0.0000005    # $0,50 / 1M
+      input_cost_per_token: 0.00000015    # $0,15 / 1M
+      output_cost_per_token: 0.0000006    # $0,60 / 1M
 
   # Dự phòng: LiteLLM tự chuyển sang khi model chính lỗi (xem fallbacks)
   - model_name: cheap-backup
@@ -39,12 +39,12 @@ model_list:
 
   - model_name: strong-backup
     litellm_params:
-      model: bedrock/converse/openai.gpt-oss-120b-1:0
+      model: bedrock/converse/global.amazon.nova-2-lite-v1:0
       aws_region_name: us-east-1
       aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
       aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
-      input_cost_per_token: 0.00000015    # $0,15 / 1M
-      output_cost_per_token: 0.0000006    # $0,60 / 1M
+      input_cost_per_token: 0.0000003     # $0,30 / 1M
+      output_cost_per_token: 0.0000025    # $2,50 / 1M
 
   # Không có key AWS? Tạm dùng nhà cung cấp khác (bỏ comment, comment khối Bedrock tương ứng):
   # - model_name: cheap

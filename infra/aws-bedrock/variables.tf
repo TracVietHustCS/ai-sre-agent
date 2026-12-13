@@ -26,7 +26,7 @@ variable "foundation_models" {
   default = [
     "amazon.nova-micro-v1:0",  # cheap
     "amazon.nova-lite-v1:0",   # cheap-backup
-    "openai.gpt-oss-120b-1:0", # strong-backup
+    "openai.gpt-oss-120b-1:0", # strong
   ]
 }
 
@@ -34,7 +34,7 @@ variable "global_profile_models" {
   description = "Model gọi qua inference profile global. (tên model không có tiền tố global.)"
   type        = list(string)
   default = [
-    "anthropic.claude-haiku-5-5", # strong
+    "amazon.nova-2-lite-v1:0", # strong-backup
   ]
 }
 

@@ -84,7 +84,7 @@ Cần Docker có compose plugin và quyền sudo. Các bước giống hệt ph�
 
 ## LiteLLM với Amazon Bedrock
 
-- `cheap` = Nova Micro, `strong` = Claude Haiku 5.5; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (gpt-oss-120b).
+- `cheap` = Nova Micro, `strong` = gpt-oss-120b; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (Nova 2 Lite).
 - Key AWS là **key riêng của bạn**, xin người giữ tài khoản AWS ([`aws-bedrock/README.md`](aws-bedrock/README.md)), điền vào `.env`.
 - `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.
 
