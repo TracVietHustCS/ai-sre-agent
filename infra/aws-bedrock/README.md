@@ -13,9 +13,11 @@ Tài khoản AWS đồ án (us-east-1)
 | Model | Vai trò trong LiteLLM | Cách gọi |
 |---|---|---|
 | `amazon.nova-micro-v1:0` | `cheap` | trực tiếp |
-| `global.anthropic.claude-haiku-5-5` | `strong` | inference profile `global.` |
+| `openai.gpt-oss-120b-1:0` | `strong` | trực tiếp |
 | `amazon.nova-lite-v1:0` | `cheap-backup` | trực tiếp |
-| `openai.gpt-oss-120b-1:0` | `strong-backup` | trực tiếp |
+| `global.amazon.nova-2-lite-v1:0` | `strong-backup` | inference profile `global.` |
+
+Đổi model: sửa `foundation_models` / `global_profile_models` trong `variables.tf` (hoặc ghi đè trong `terraform.tfvars`), rồi `terraform apply`. Nhớ sửa cả `infra/litellm/config*.yaml`.
 
 ## Ai chạy
 
@@ -62,7 +64,7 @@ AWS_SECRET_ACCESS_KEY=...
 - `terraform.tfstate` chứa **secret của mọi key dạng plaintext**. File này đã gitignore và chỉ nằm trên máy người chạy. Không gửi, không commit, không để vào thư mục đồng bộ cloud.
 - Policy chỉ cho gọi đúng 4 model. Lộ key thì chỉ tốn tiền gọi model, không làm được gì khác với tài khoản.
 - Budget **chỉ cảnh báo, không chặn**. Lớp chặn thật là `max_budget` trong LiteLLM trên từng máy (khoảng $2,5/người).
-- Lần gọi Claude đầu tiên trong tài khoản có thể cần quyền AWS Marketplace. Nên gọi thử một lần bằng user admin trước khi phát key.
+- Model của bên thứ ba (ví dụ Claude, gpt-oss) có thể cần quyền AWS Marketplace ở lần gọi đầu tiên. Nên gọi thử một lần bằng user admin trước khi phát key.
 
 ## Dọn dẹp khi xong đồ án
 
