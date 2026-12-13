@@ -85,8 +85,57 @@ Cần Docker có compose plugin và quyền sudo. Các bước giống hệt ph�
 ## LiteLLM với Amazon Bedrock
 
 - `cheap` = Nova Micro, `strong` = gpt-oss-120b; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (Nova 2 Lite).
-- Key AWS là **key riêng của bạn**, xin người giữ tài khoản AWS ([`aws-bedrock/README.md`](aws-bedrock/README.md)), điền vào `.env`.
+- Key AWS là **key riêng của bạn** (người phụ trách Bedrock gửi riêng). Không gửi lại cho ai, không commit, không dán vào chat nhóm.
 - `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.
+
+### Bắt đầu (thành viên mới, khoảng 10 phút)
+
+1. **Nhận key:** bạn được gửi riêng một file `<tên>.env` có 2 dòng `AWS_ACCESS_KEY_ID` và `AWS_SECRET_ACCESS_KEY`.
+2. **Tạo `.env`:**
+   ```bash
+   cd infra
+   cp .env.example .env
+   chmod 600 .env
+   ```
+   Mở `.env`, thay 2 dòng `AWS_...` bằng 2 dòng trong file được gửi. Đổi `LITELLM_MASTER_KEY` và mật khẩu Postgres thành chuỗi ngẫu nhiên của riêng bạn, ví dụ `echo "sk-$(openssl rand -hex 24)"`.
+3. **Chạy LiteLLM:**
+   ```bash
+   docker compose up -d postgres litellm
+   curl -s http://127.0.0.1:4000/health/liveliness     # chờ đến khi in "I'm alive!"
+   ```
+   Lần đầu kéo image khoảng 3,7 GB; chậm thì xem mục "Kéo image LiteLLM chậm" bên dưới.
+4. **Thử một câu:**
+   ```bash
+   set -a; . ./.env; set +a
+   curl -s http://127.0.0.1:4000/v1/chat/completions \
+     -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+     -d '{"model":"cheap","messages":[{"role":"user","content":"What is 17 + 25?"}]}' | jq -r '.choices[0].message.content'
+   ```
+5. **Giao diện web:** mở http://127.0.0.1:4000/ui, đăng nhập `admin` / giá trị `LITELLM_MASTER_KEY`. Mục **Logs** xem token và chi phí từng lượt.
+
+**Dùng trong code (LangChain):**
+
+```python
+from langchain_openai import ChatOpenAI
+llm = ChatOpenAI(model="strong", base_url="http://127.0.0.1:4000/v1",
+                 api_key=os.environ["LITELLM_MASTER_KEY"], temperature=0, max_tokens=1024)
+```
+
+Lưu ý khi viết agent (đã đo ở Bước 4, chi tiết trong [`docs/design/bedrock.md`](../docs/design/bedrock.md)):
+
+- Critic dùng `strong` + `with_structured_output(Schema, method="json_schema")`.
+- Không dựa vào `tool_choice` ép một tool cụ thể với `strong` (gpt-oss bỏ qua). Cần chắc chắn gọi tool nào thì chỉ `bind_tools` tool đó.
+- `strong` là model reasoning: để `max_tokens` từ 1024 trở lên, và yêu cầu trả lời ngắn trong prompt để tiết kiệm token.
+
+**Lỗi hay gặp:**
+
+| Lỗi | Nguyên nhân / cách xử lý |
+|---|---|
+| `401` / `Authentication Error` | Sai `LITELLM_MASTER_KEY` trong header |
+| `AccessDeniedException` từ Bedrock | Sai key AWS, hoặc gọi model ngoài 4 model được phép |
+| `Budget has been exceeded` | Hết $2,5 / 30 ngày trên máy bạn; báo người phụ trách Bedrock |
+| Câu trả lời của `strong` rỗng | `max_tokens` quá nhỏ, tăng lên |
+| Lộ key (lỡ commit, dán vào chat) | Báo ngay người phụ trách Bedrock để đổi key |
 
 **Kiểm tra nhanh LiteLLM + Bedrock** (chat, tool calling, streaming, JSON cho Critic trên cả 4 model, tốn dưới $0,05): xem đầu file [`scripts/smoke_bedrock.py`](../scripts/smoke_bedrock.py).
 

@@ -1,6 +1,6 @@
 # Thiết kế: Amazon Bedrock
 
-> Trạng thái: đang triển khai (cập nhật 2026-12-13). Bước 1–4 xong: Terraform đã apply, cả 4 model gọi được trực tiếp và qua LiteLLM, smoke test 23 PASS / 1 WARN / 0 FAIL. Tiếp theo: Bước 5 (đo token thật, phát key, hướng dẫn). Giá tra lại ngày 2026-12-13 từ AWS Price List API.
+> Trạng thái: đang triển khai (cập nhật 2026-12-13). Bước 1–4 xong: Terraform đã apply, cả 4 model gọi được trực tiếp và qua LiteLLM, smoke test 23 PASS / 1 WARN / 0 FAIL. Bước 5: đã có hướng dẫn và phát key; còn đo token thật khi backend gọi được LLM. Giá tra lại ngày 2026-12-13 từ AWS Price List API.
 
 **Phạm vi.** Phần Bedrock phía sau LiteLLM (service LiteLLM do leader dựng): model, quyền truy cập, chi phí và tài liệu cho nhóm. Các phần khác chỉ gọi `http://litellm:4000/v1` với tên model `cheap` hoặc `strong`, không cần biết phía sau là Bedrock.
 
@@ -218,9 +218,10 @@ Chạy lại: xem đầu file `scripts/smoke_bedrock.py`.
 
 ### Bước 5: Chi phí và bàn giao (1 ngày)
 
-- [ ] Đo token thật trên 3 ca lỗi, cập nhật ước tính chi phí.
-- [ ] Bật prompt caching cho system prompt và tool, đo lại.
-- [ ] Viết hướng dẫn cho thành viên: nhận key, điền `.env`, chạy smoke test, lỗi thường gặp, bảng giá.
+- [ ] Đo token thật trên 3 ca lỗi, cập nhật ước tính chi phí. **Chờ backend:** `agent-backend` chưa có code gọi LLM (2026-12-13).
+- [ ] Bật prompt caching cho system prompt và tool, đo lại. Làm cùng lúc với việc đo token.
+- [x] Viết hướng dẫn cho thành viên: nhận key, điền `.env`, chạy LiteLLM, thử một câu, dùng trong LangChain, lỗi thường gặp ([`infra/README.md`](../../infra/README.md), mục "Bắt đầu").
+- [x] Chuẩn bị key riêng cho 5 thành viên (2026-12-13), đã thử từng key gọi được model; gửi riêng từng người.
 
 **Xong khi:** một thành viên khác tự cài và chạy được smoke test chỉ bằng tài liệu.
 
