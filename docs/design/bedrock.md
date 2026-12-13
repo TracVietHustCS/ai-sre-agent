@@ -1,6 +1,6 @@
 # Thiết kế: Amazon Bedrock
 
-> Trạng thái: đang triển khai (cập nhật 2026-12-13). Bước 1–3 xong: Terraform đã apply, cả 4 model gọi được trực tiếp và qua LiteLLM, chi phí được ghi đúng. Tiếp theo: Bước 4 (smoke test). Giá tra lại ngày 2026-12-13 từ AWS Price List API.
+> Trạng thái: đang triển khai (cập nhật 2026-12-13). Bước 1–4 xong: Terraform đã apply, cả 4 model gọi được trực tiếp và qua LiteLLM, smoke test 23 PASS / 1 WARN / 0 FAIL. Tiếp theo: Bước 5 (đo token thật, phát key, hướng dẫn). Giá tra lại ngày 2026-12-13 từ AWS Price List API.
 
 **Phạm vi.** Phần Bedrock phía sau LiteLLM (service LiteLLM do leader dựng): model, quyền truy cập, chi phí và tài liệu cho nhóm. Các phần khác chỉ gọi `http://litellm:4000/v1` với tên model `cheap` hoặc `strong`, không cần biết phía sau là Bedrock.
 
@@ -184,12 +184,37 @@ litellm_settings:
 
 ### Bước 4: Kiểm thử tương thích (1 ngày)
 
-- [ ] Viết `scripts/smoke_bedrock.py`, gọi qua đúng `ChatOpenAI` mà backend dùng.
-- [ ] Thử chat, một tool call, nhiều lượt tool, streaming và JSON cho Critic.
-- [ ] Thử JSON của Critic trên model `strong`. Nova không hỗ trợ structured output của Bedrock, nên đừng dùng tính năng này với `cheap`.
-- [ ] Thử riêng `tool_choice` ép buộc và `temperature`, vì model mới có thể không nhận. LangChain có thể ép tool khi dùng structured output.
+- [x] Viết `scripts/smoke_bedrock.py`, gọi qua đúng `ChatOpenAI` (LangChain) mà backend dùng, `temperature=0`.
+- [x] Thử chat, một tool call, nhiều lượt tool, `tool_choice` ép buộc, streaming và JSON cho Critic trên cả 4 model.
+- [x] Đo riêng độ ổn định JSON của Critic (10 lần mỗi cách).
 
-**Xong khi:** mọi bài thử đạt trên cả `cheap` và `strong`.
+**Kết quả (2026-12-13): 23 PASS, 1 WARN, 0 FAIL.** Tổng chi phí cho mọi lần test: khoảng $0,0085.
+
+| Bài | `cheap` Nova Micro | `strong` gpt-oss-120b | `cheap-backup` Nova Lite | `strong-backup` Nova 2 Lite |
+|---|---|---|---|---|
+| Chat | PASS | PASS | PASS | PASS |
+| Tool call đúng tên + tham số | PASS | PASS | PASS | PASS |
+| Nhiều lượt (sau OOMKilled gọi tiếp `get_pod_logs`) | PASS, tự dùng `previous=true` | PASS, tự dùng `previous=true` | PASS | PASS, tự dùng `previous=true` |
+| `tool_choice` ép một tool | PASS | **WARN**: bỏ qua, gọi tool khác | PASS | PASS (gọi thêm tool thứ hai) |
+| Streaming | PASS | PASS | PASS | PASS |
+| JSON Critic | PASS | PASS | PASS | PASS |
+
+Độ ổn định JSON Critic, 10 lần, 5 tình huống × 2 (đúng dạng / kết luận đúng):
+
+| Model | `function_calling` | `json_schema` |
+|---|---|---|
+| `strong` (gpt-oss) | 10/10 / 8/10 | **10/10 / 10/10** |
+| `cheap` (Nova Micro) | 10/10 / 4/10 | 10/10 / 8/10 |
+
+**Kết luận cho người làm backend:**
+
+1. **Critic dùng `strong` và `with_structured_output(..., method="json_schema")`.** Nova Micro đánh giá sai quá nhiều để làm Critic.
+2. **Không dựa vào `tool_choice` ép một tool cụ thể với `strong`.** gpt-oss-120b trên Bedrock bỏ qua (đã kiểm tra cả khi gọi thẳng Bedrock, không qua LiteLLM; Bedrock không báo lỗi). Nếu cần chắc chắn gọi một tool, chỉ đưa đúng tool đó vào `bind_tools`.
+3. **gpt-oss là model reasoning:** đặt `max_tokens` đủ lớn (script dùng 1024); quá nhỏ thì hết token cho phần "suy nghĩ" và không ra chữ.
+4. **Giữ `cheap` = Nova Micro:** đạt mọi bài agent cần (tool calling, nhiều lượt, streaming). Lỗi trả lời "pong" thành "game"/"Tennis" chỉ là hiểu nhầm câu mơ hồ, không lặp lại với câu hỏi rõ ràng.
+5. Trả lời tự do của `strong` rất dài (bảng, checklist): khi viết prompt cho agent nên yêu cầu ngắn gọn để giảm token ra.
+
+Chạy lại: xem đầu file `scripts/smoke_bedrock.py`.
 
 ### Bước 5: Chi phí và bàn giao (1 ngày)
 

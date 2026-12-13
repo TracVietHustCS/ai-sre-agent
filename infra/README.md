@@ -88,6 +88,8 @@ Cần Docker có compose plugin và quyền sudo. Các bước giống hệt ph�
 - Key AWS là **key riêng của bạn**, xin người giữ tài khoản AWS ([`aws-bedrock/README.md`](aws-bedrock/README.md)), điền vào `.env`.
 - `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.
 
+**Kiểm tra nhanh LiteLLM + Bedrock** (chat, tool calling, streaming, JSON cho Critic trên cả 4 model, tốn dưới $0,05): xem đầu file [`scripts/smoke_bedrock.py`](../scripts/smoke_bedrock.py).
+
 **Chạy eval:** dùng cấu hình không fallback, để mỗi lượt chắc chắn chạy đúng model được chọn:
 
 ```bash
