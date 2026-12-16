@@ -1,0 +1,7 @@
+# Ghim đúng phiên bản đã chạy test trong lúc viết code.
+kubernetes==37.0.3
+langchain-core==1.8.5
+langchain-openai==1.8.5
+langgraph==1.2.25
+pyyaml>=6
+pytest>=8

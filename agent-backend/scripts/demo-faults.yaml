@@ -1,0 +1,109 @@
+# 6 ca mẫu để thử tool đọc (và sau này thử agent) trên k3s.
+# Giống hệt 6 ca của dashboard, chỉ khác là tên cố định để dễ gõ lệnh.
+# Tên trung tính (alpha, bravo, ...) có chủ đích: tên không được "lộ" đáp án cho LLM.
+#
+# alpha    healthy       nginx chạy bình thường          → Running
+# bravo    nodeselector  đòi node có disktype=ssd         → Pending (FailedScheduling)
+# charlie  badimage      tag image không tồn tại          → ImagePullBackOff
+# delta    missingcm     cần ConfigMap app-config          → CreateContainerConfigError
+# echo     crash         app in lỗi rồi exit 1             → CrashLoopBackOff
+# foxtrot  oom           ăn bộ nhớ, limit 48Mi             → OOMKilled / CrashLoopBackOff
+#
+# Tạo:   kubectl apply -f scripts/demo-faults.yaml
+# Xoá:   kubectl delete -f scripts/demo-faults.yaml
+# Chỉ cần 2 image nhỏ: nginx:1.27, busybox:1.36.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alpha, namespace: demo, labels: {created-by: sre-dashboard, app: alpha}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: alpha}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: alpha}}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: bravo, namespace: demo, labels: {created-by: sre-dashboard, app: bravo}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: bravo}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: bravo}}
+    spec:
+      nodeSelector: {disktype: ssd}
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: charlie, namespace: demo, labels: {created-by: sre-dashboard, app: charlie}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: charlie}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: charlie}}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27-notreal
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: delta, namespace: demo, labels: {created-by: sre-dashboard, app: delta}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: delta}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: delta}}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          env:
+            - name: APP_MODE
+              valueFrom: {configMapKeyRef: {name: app-config, key: mode}}
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: echo, namespace: demo, labels: {created-by: sre-dashboard, app: echo}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: echo}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: echo}}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'connecting to database at db:5432...'; sleep 2; echo 'error: connection refused' >&2; exit 1"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: foxtrot, namespace: demo, labels: {created-by: sre-dashboard, app: foxtrot}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: foxtrot}}
+  template:
+    metadata: {labels: {created-by: sre-dashboard, app: foxtrot}}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "tail /dev/zero"]     # đọc /dev/zero không có xuống dòng → RAM tăng mãi
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 48Mi}}
