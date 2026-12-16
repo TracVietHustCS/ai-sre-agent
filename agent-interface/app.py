@@ -77,18 +77,19 @@ def _reset_chat() -> None:
 
 def _submit_query(client: BackendClient, prompt: str, namespace: str) -> None:
     st.session_state.messages.append({"role": "user", "content": prompt})
-    try:
-        resp: AgentResponse = client.query(
-            thread_id=st.session_state.thread_id,
-            prompt=prompt,
-            namespace=namespace,
-        )
-    except Exception as exc:
-        resp = AgentResponse(
-            thread_id=st.session_state.thread_id,
-            status="error",
-            message=f"Lỗi kết nối backend: {exc}",
-        )
+    with st.spinner("Agent đang điều tra cluster..."):
+        try:
+            resp: AgentResponse = client.query(
+                thread_id=st.session_state.thread_id,
+                prompt=prompt,
+                namespace=namespace,
+            )
+        except Exception as exc:
+            resp = AgentResponse(
+                thread_id=st.session_state.thread_id,
+                status="error",
+                message=f"Lỗi kết nối backend: {exc}",
+            )
     st.session_state.messages.append({"role": "assistant", "response": resp})
     st.session_state.awaiting_approval = resp.status == "awaiting_approval"
     st.session_state.session_usage.add(resp.usage)
@@ -102,18 +103,19 @@ def _submit_decision(
     if action == "feedback" and feedback:
         st.session_state.messages.append({"role": "user", "content": feedback})
 
-    try:
-        resp: AgentResponse = client.decide(
-            thread_id=st.session_state.thread_id,
-            action=action,  # type: ignore[arg-type]
-            feedback=feedback,
-        )
-    except Exception as exc:
-        resp = AgentResponse(
-            thread_id=st.session_state.thread_id,
-            status="error",
-            message=f"Lỗi gửi quyết định tới backend: {exc}",
-        )
+    with st.spinner("Agent đang xử lý quyết định..."):
+        try:
+            resp: AgentResponse = client.decide(
+                thread_id=st.session_state.thread_id,
+                action=action,  # type: ignore[arg-type]
+                feedback=feedback,
+            )
+        except Exception as exc:
+            resp = AgentResponse(
+                thread_id=st.session_state.thread_id,
+                status="error",
+                message=f"Lỗi gửi quyết định tới backend: {exc}",
+            )
     st.session_state.messages.append({"role": "assistant", "response": resp})
     st.session_state.awaiting_approval = resp.status == "awaiting_approval"
     st.session_state.session_usage.add(resp.usage)
@@ -192,9 +194,8 @@ def render_sidebar(client: BackendClient) -> tuple[str, int]:
                 f"**${usage.cost_usd:.4f}**"
             )
 
-        if client.is_mock:
-            st.caption("Đang chạy **chế độ giả lập** (`DASHBOARD_MOCK=1`)")
-        else:
+        st.caption(client.cluster_mode_label)
+        if not client.is_mock:
             st.caption(f"Backend: `{get_backend_url()}`")
 
     return namespace, refresh_sec
