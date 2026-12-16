@@ -15,10 +15,12 @@ DASHBOARD_MOCK=1 streamlit run app.py
 
 Mở http://localhost:8501.
 
-## Chạy kết nối với `agent-backend` thật
+## Chạy kết nối với Kubernetes thật (`kind` / `k3s`) và `agent-backend`
+
+Khi `DASHBOARD_MOCK=0`, bảng Pod (liệt kê, tạo lỗi demo theo `agent-backend/scripts/demo-faults.yaml`, dọn dẹp theo label `created-by=sre-dashboard`) đọc/ghi **trực tiếp qua `kubeconfig` (`~/.kube/config`)**, còn phần Chat gọi FastAPI `agent-backend`:
 
 ```bash
-DASHBOARD_MOCK=0 AGENT_BACKEND_URL=http://localhost:8000 streamlit run app.py
+DASHBOARD_MOCK=0 AGENT_BACKEND_URL=http://127.0.0.1:8000 streamlit run app.py
 ```
 
 Hoặc dùng qua Docker (port `8501` để khớp với `infra/docker-compose.yml`):
