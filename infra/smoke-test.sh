@@ -27,7 +27,7 @@ done
 for m in cheap strong; do
   resp=$(curl -s --max-time 60 http://127.0.0.1:4000/v1/chat/completions \
     -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H "Content-Type: application/json" \
-    -d "{\"model\":\"$m\",\"max_tokens\":20,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word: pong\"}]}")
+    -d "{\"model\":\"$m\",\"max_tokens\":1024,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word: pong\"}]}")
   if echo "$resp" | grep -qi '"content"'; then
     ok "gọi $m: $(echo "$resp" | python3 -c 'import sys,json; print(json.load(sys.stdin)["choices"][0]["message"]["content"].strip()[:40])' 2>/dev/null)"
   else

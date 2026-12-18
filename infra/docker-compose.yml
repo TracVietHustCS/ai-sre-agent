@@ -43,16 +43,40 @@ services:
     depends_on:
       - postgres                              # chỉ thứ tự khởi động; LiteLLM tự thử kết nối lại
 
-  # ---- thêm ở bước sau (cần code của dự án) ----
-  # agent-backend:
-  #   build: ../agent-backend
-  #   network_mode: host                      # để dùng kubeconfig k3s 127.0.0.1:6443
-  #   env_file: .env
-  #   volumes: ["${HOME}/.kube/config:/root/.kube/config:ro"]
-  # frontend:
-  #   build: ../frontend
-  #   network_mode: host                      # Streamlit ở 127.0.0.1:8501
-  #   volumes: ["${HOME}/.kube/config:/root/.kube/config:ro"]
+  # ---- agent: build từ code của dự án, nằm trong profile "agent" ----
+  # bootstrap.sh (pull + up) KHÔNG đụng tới hai service này. Bật riêng:
+  #   docker compose --profile agent up -d --build
+  agent-backend:
+    profiles: ["agent"]
+    build: ../agent-backend
+    restart: unless-stopped
+    network_mode: host                        # thấy k3s (127.0.0.1:6443), LiteLLM, Postgres ở 127.0.0.1; API ở :8000
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?đặt LITELLM_MASTER_KEY trong .env}   # chỉ key này, không truyền key AWS
+      LITELLM_URL: http://127.0.0.1:4000/v1
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sre}:${POSTGRES_PASSWORD}@127.0.0.1:5432/agent
+      KUBECONFIG: /root/.kube/config
+      AGENT_WRITE_NAMESPACES: demo
+      DEFAULT_TIER: strong
+    volumes:
+      - ${HOME}/.kube/config:/root/.kube/config:ro
+    depends_on:
+      - postgres
+      - litellm
+
+  agent-interface:
+    profiles: ["agent"]
+    build: ../agent-interface
+    restart: unless-stopped
+    network_mode: host                        # Streamlit ở :8501
+    environment:
+      DASHBOARD_MOCK: "0"
+      AGENT_BACKEND_URL: http://127.0.0.1:8000
+      KUBECONFIG: /root/.kube/config
+    volumes:
+      - ${HOME}/.kube/config:/root/.kube/config:ro
+    depends_on:
+      - agent-backend
 
 volumes:
   pgdata: {}
