@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+.env
+*.txt
+*.out
+react-*.txt
+write-test.txt
