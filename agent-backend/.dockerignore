@@ -4,7 +4,7 @@ __pycache__/
 .pytest_cache/
 tests/
 .env
-*.txt
 *.out
 react-*.txt
 write-test.txt
+a3-*.json
