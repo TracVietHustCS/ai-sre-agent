@@ -9,7 +9,7 @@ from __future__ import annotations
 import operator
 from typing import Annotated, Any, Literal, Optional, TypedDict, Union
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.tools.write import (
     CreateConfigMapArgs,
@@ -40,8 +40,12 @@ class _Strict(BaseModel):
 class Diagnosis(_Strict):
     """Phiếu chẩn đoán. LLM điền từ bằng chứng đã thu được, code đọc để rẽ nhánh."""
     category: Category
-    target_deployment: Optional[str] = Field(description="Deployment that owns the failing pod, if any.")
-    target_pod: Optional[str] = Field(description="Exact name of the failing pod, if any.")
+    target_deployment: Optional[str] = Field(
+        description="Deployment name only as a plain string (e.g. 'echo', not an object), if any."
+    )
+    target_pod: Optional[str] = Field(
+        description="Exact name of the failing pod as a plain string, if any."
+    )
     root_cause: str = Field(description="One sentence.")
     evidence: list[str] = Field(description="Lines copied verbatim from tool output that prove the root cause.")
     fixable_in_cluster: bool = Field(
@@ -49,6 +53,15 @@ class Diagnosis(_Strict):
                     "False for external dependencies, missing credentials, node/infra problems, application bugs."
     )
     confidence: float = Field(ge=0, le=1)
+
+    @field_validator("target_deployment", "target_pod", mode="before")
+    @classmethod
+    def _coerce_resource_name(cls, v: Any) -> Any:
+        """Coerce a {name, namespace} dict from an LLM into its plain string name."""
+        if isinstance(v, dict):
+            name = v.get("name") or v.get("deployment") or v.get("pod")
+            return str(name) if name else None
+        return v
 
 
 class Proposal(_Strict):

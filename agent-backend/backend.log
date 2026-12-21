@@ -1,0 +1,128 @@
+INFO:     Started server process [62889]
+INFO:     Waiting for application startup.
+2026-12-20 20:40:15,944 INFO agent: graph ready (checkpointer: PostgresSaver)
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54640 - "GET /healthz HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54642 - "GET /healthz HTTP/1.1" 200 OK
+2026-12-20 20:42:08,866 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:09,732 INFO app.tools.kube: kubernetes client ready (kubeconfig)
+2026-12-20 20:42:10,938 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:12,014 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:13,269 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:14,350 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:16,196 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:20,084 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:22,816 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:42:22,826 WARNING app.tools.write: guard blocked patch_pod_template: image 'nginx:latest' uses tag 'latest'; pin a specific version
+2026-12-20 20:42:25,817 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:42810 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 20:43:25,079 INFO app.tools.write: applied patch_pod_template {'namespace': 'demo', 'deployment': 'charlie', 'patch': {'containers': {'app': {'image': 'nginx:1.27'}}, 'clearNodeSelector': False}}
+INFO:     127.0.0.1:58594 - "POST /api/decision HTTP/1.1" 200 OK
+2026-12-20 20:45:11,610 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:12,689 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:13,555 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:16,425 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:17,379 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:18,947 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:21,172 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:23,016 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:27,495 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:30,867 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:45:34,237 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:51358 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 20:45:37,832 INFO app.tools.write: applied create_configmap {'namespace': 'demo', 'name': 'app-config', 'data': {'example_key': 'example_value'}}
+2026-12-20 20:46:54,668 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:46:55,753 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:46:56,551 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:46:57,390 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:46:58,417 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:46:59,322 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:01,117 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:03,435 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:08,001 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:44202 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 20:47:12,239 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:12,249 WARNING app.tools.write: guard blocked create_configmap: ConfigMap data is empty
+2026-12-20 20:47:14,284 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:55426 - "POST /api/decision HTTP/1.1" 200 OK
+2026-12-20 20:47:14,358 INFO app.tools.write: applied create_configmap {'namespace': 'demo', 'name': 'app-config', 'data': {'placeholder': 'value'}}
+2026-12-20 20:47:46,959 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:47,970 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:48,964 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:50,626 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:51,810 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:52,874 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:53,858 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:56,888 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:47:59,818 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:34312 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 20:48:51,535 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:48:53,774 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:48:54,792 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:48:55,833 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:48:56,795 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:48:58,358 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:49:00,370 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:49:02,765 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:49:04,880 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:49:10,464 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:49:13,168 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:56320 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 20:56:18,340 INFO app.tools.write: applied create_configmap {'namespace': 'demo', 'name': 'app-config', 'data': {'mode': 'default'}}
+INFO:     127.0.0.1:40150 - "POST /api/decision HTTP/1.1" 200 OK
+2026-12-20 20:59:09,808 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:10,880 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:11,803 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:12,728 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:13,447 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:17,440 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:21,576 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-20 20:59:25,527 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49360 - "POST /api/query HTTP/1.1" 200 OK
+2026-12-20 21:02:31,690 INFO app.tools.write: applied patch_pod_template {'namespace': 'demo', 'deployment': 'foxtrot', 'patch': {'containers': {'app': {'resources': {'limits': {'memory': '128Mi'}}}}, 'clearNodeSelector': False}}
+2026-12-20 21:04:01,881 INFO app.tools.write: applied rollout_undo {'namespace': 'demo', 'deployment': 'foxtrot', 'to_revision': 1}
+2026-12-20 21:04:06,181 INFO httpx2: HTTP Request: POST http://127.0.0.1:4000/v1/chat/completions "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:46324 - "POST /api/decision HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Finished server process [62889]
+ERROR:    Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 674, in run_until_complete
+    self.run_forever()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 641, in run_forever
+    self._run_once()
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 1987, in _run_once
+    handle._run()
+  File "/usr/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/mnt/storage/sre-agent/ai-sre-agent/agent-backend/.venv/lib/python3.12/site-packages/uvicorn/server.py", line 89, in serve
+    with self.capture_signals():
+  File "/usr/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/mnt/storage/sre-agent/ai-sre-agent/agent-backend/.venv/lib/python3.12/site-packages/uvicorn/server.py", line 349, in capture_signals
+    signal.raise_signal(captured_signal)
+  File "/usr/lib/python3.12/asyncio/runners.py", line 157, in _on_sigint
+    raise KeyboardInterrupt()
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/storage/sre-agent/ai-sre-agent/agent-backend/.venv/lib/python3.12/site-packages/starlette/routing.py", line 682, in lifespan
+    await receive()
+  File "/mnt/storage/sre-agent/ai-sre-agent/agent-backend/.venv/lib/python3.12/site-packages/fastapi/telemetry/_runtime.py", line 228, in wrapped_receive
+    message = await receive()
+              ^^^^^^^^^^^^^^^
+  File "/mnt/storage/sre-agent/ai-sre-agent/agent-backend/.venv/lib/python3.12/site-packages/uvicorn/lifespan/on.py", line 137, in receive
+    return await self.receive_queue.get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/queues.py", line 158, in get
+    await getter
+asyncio.exceptions.CancelledError
+

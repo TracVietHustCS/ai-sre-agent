@@ -26,6 +26,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.types import interrupt
+from pydantic import ValidationError
 
 from app.infra.llm import structured
 from app.tools import guards
@@ -94,6 +95,14 @@ Use only facts that appear in the investigation; copy evidence lines verbatim. C
 fixable_in_cluster is true only if changing a Deployment or creating a ConfigMap in this namespace can fix it."""
 
 
+def _invoke_structured(schema: type, messages: list) -> dict:
+    """Invoke structured output, converting a raised ValidationError into parsing_error."""
+    try:
+        return structured(schema, include_raw=True).invoke(messages)
+    except ValidationError as exc:
+        return {"raw": None, "parsed": None, "parsing_error": exc}
+
+
 def diagnose(state: AgentState) -> dict:
     tier = state.get("router_tier") or "strong"
     task = (
@@ -103,11 +112,12 @@ def diagnose(state: AgentState) -> dict:
     r = run_react(task, tier, max_steps=_env_int("REACT_MAX_STEPS", 12))
     usage = list(r.usage)
     evidence = "\n\n".join(r.transcript)[-12000:]          # giữ phần cuối nếu quá dài
-    res = structured(Diagnosis, include_raw=True).invoke(
+    res = _invoke_structured(
+        Diagnosis,
         [
             SystemMessage(SUMMARIZE),
             HumanMessage(f"User request: {state['query']}\n\nInvestigation:\n\n{evidence}"),
-        ]
+        ],
     )
     usage.append(usage_of(res["raw"], "strong", "diagnose"))
     diag: Optional[Diagnosis] = res["parsed"]
@@ -180,11 +190,12 @@ def propose(state: AgentState) -> dict:
     if failures:
         parts.append("Previous attempts that failed:\n- " + "\n- ".join(failures[-5:]))
 
-    res = structured(Proposal, include_raw=True).invoke(
+    res = _invoke_structured(
+        Proposal,
         [
             SystemMessage(PROPOSE_SYSTEM.format(ns=ns, tools=_write_tool_schemas())),
             HumanMessage("\n\n".join(parts)),
-        ]
+        ],
     )
     usage = [usage_of(res["raw"], "strong", "propose")]
     p: Optional[Proposal] = res["parsed"]

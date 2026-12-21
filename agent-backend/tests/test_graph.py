@@ -3,8 +3,9 @@ from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
+from app.agent import nodes
 from app.agent.graph import build_app
-from app.agent.state import fresh_case
+from app.agent.state import Diagnosis, fresh_case
 from conftest import USAGE, diagnosis, proposal
 
 CFG = {"configurable": {"thread_id": "t1"}, "recursion_limit": 60}
@@ -150,3 +151,28 @@ def test_new_query_on_same_thread_resets_the_case(fake):
     app.invoke(fresh_case("bravo again", "demo"), CFG)
     v = app.get_state(CFG).values
     assert app.get_state(CFG).interrupts and v["outcome"] is None and v["attempts"] == 0
+
+
+def test_diagnosis_coerces_dict_target_names():
+    d = Diagnosis.model_validate({
+        "category": "OOM_KILLED",
+        "target_deployment": {"namespace": "demo", "name": "echo"},
+        "target_pod": {"namespace": "demo", "name": "echo-abc"},
+        "root_cause": "Container exceeded memory limit.",
+        "evidence": ["OOMKilled"],
+        "fixable_in_cluster": True,
+        "confidence": 0.9,
+    })
+    assert d.target_deployment == "echo"
+    assert d.target_pod == "echo-abc"
+
+
+def test_diagnose_validation_error_escalates_instead_of_crashing(fake, monkeypatch):
+    class RaisingStructured:
+        def invoke(self, _messages):
+            Diagnosis.model_validate({"category": "OOM_KILLED", "target_deployment": 123})
+
+    monkeypatch.setattr(nodes, "structured", lambda *_a, **_kw: RaisingStructured())
+    app = start(fake)
+    v = app.get_state(CFG).values
+    assert v["outcome"] == "escalated"
