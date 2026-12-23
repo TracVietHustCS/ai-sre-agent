@@ -1,0 +1,9 @@
+id: 30-variant-probe-startup
+category: PROBE_FAILURE
+agent_category: OTHER
+difficulty: medium
+fixable: true
+expected_status: completed
+target_deployment: svc-30
+expected_failure_signals: [Unhealthy, Startup probe failed]
+root_cause_keywords: [startup, bad-startup, 404]

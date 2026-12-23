@@ -1,0 +1,9 @@
+id: 15-service-wrong-selector
+category: SERVICE_SELECTOR_OR_PORT
+agent_category: OTHER
+difficulty: medium
+fixable: true
+expected_status: completed
+target_deployment: svc-15
+expected_failure_signals: [Running]
+root_cause_keywords: [svc-15-typo, selector, endpoints]

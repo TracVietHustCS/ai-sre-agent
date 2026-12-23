@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-05
+  namespace: demo
+  labels:
+    created-by: sre-eval
+    app: svc-05
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: svc-05
+  template:
+    metadata:
+      labels:
+        created-by: sre-eval
+        app: svc-05
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "dd if=/dev/zero of=/tmp/mem bs=1M count=60 && sleep 3600"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi

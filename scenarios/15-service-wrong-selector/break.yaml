@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-15
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-15}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-15}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-15}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
+          ports: [{containerPort: 80}]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: svc-15-web
+  namespace: demo
+  labels: {created-by: sre-eval}
+spec:
+  selector: {app: svc-15-typo}
+  ports: [{port: 80, targetPort: 80}]

@@ -1,0 +1,9 @@
+id: 13-pvc-missing-sc
+category: VOLUME_MOUNT_OR_PVC
+agent_category: SCHEDULING_CONSTRAINT
+difficulty: medium
+fixable: true
+expected_status: completed
+target_deployment: svc-13
+expected_failure_signals: [Pending, unbound immediate PersistentVolumeClaims]
+root_cause_keywords: [pvc-13, nonexistent-sc, PersistentVolumeClaim]

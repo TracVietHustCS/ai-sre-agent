@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: demo
+  labels: {created-by: sre-eval}
+type: Opaque
+stringData:
+  password: demo-password

@@ -1,0 +1,9 @@
+id: 09-probe-liveness-fail
+category: PROBE_FAILURE
+agent_category: OTHER
+difficulty: medium
+fixable: true
+expected_status: completed
+target_deployment: svc-09
+expected_failure_signals: [Unhealthy, Liveness probe failed]
+root_cause_keywords: [liveness, 404, nonexistent-healthz]

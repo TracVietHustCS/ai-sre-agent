@@ -1,0 +1,13 @@
+id: 06-bad-command
+category: BAD_COMMAND_OR_ARGS
+agent_category: OTHER
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-06
+expected_failure_signals:
+  - CreateContainerError
+  - CrashLoopBackOff
+root_cause_keywords:
+  - nonexistent-cmd
+  - command

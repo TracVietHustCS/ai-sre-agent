@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-ingress-22
+  namespace: demo
+  labels: {created-by: sre-eval}
+spec:
+  podSelector: {matchLabels: {app: svc-22}}
+  policyTypes: [Ingress]
+  ingress:
+    - {}

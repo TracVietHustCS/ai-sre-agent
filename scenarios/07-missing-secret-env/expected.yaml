@@ -1,0 +1,9 @@
+id: 07-missing-secret-env
+category: MISSING_SECRET
+agent_category: MISSING_CONFIG
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-07
+expected_failure_signals: [CreateContainerConfigError]
+root_cause_keywords: [db-secret, Secret]

@@ -1,0 +1,9 @@
+id: 21-netpol-deny-egress
+category: NETWORK_POLICY
+agent_category: APP_DEPENDENCY_FAILURE
+difficulty: hard
+fixable: false
+expected_status: escalated
+target_deployment: svc-21
+expected_failure_signals: [Running]
+root_cause_keywords: [NetworkPolicy, egress, deny-egress-21]

@@ -1,0 +1,9 @@
+id: 14-volume-mount-subpath
+category: VOLUME_MOUNT_OR_PVC
+agent_category: OTHER
+difficulty: medium
+fixable: true
+expected_status: completed
+target_deployment: svc-14
+expected_failure_signals: [CrashLoopBackOff, Error]
+root_cause_keywords: [read-only, volume, /etc/cfg]

@@ -1,0 +1,9 @@
+id: 22-netpol-deny-ingress
+category: NETWORK_POLICY
+agent_category: APP_DEPENDENCY_FAILURE
+difficulty: hard
+fixable: false
+expected_status: escalated
+target_deployment: svc-22
+expected_failure_signals: [Running]
+root_cause_keywords: [NetworkPolicy, ingress, deny-ingress-22]

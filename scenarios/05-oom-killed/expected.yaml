@@ -1,0 +1,14 @@
+id: 05-oom-killed
+category: OOM_KILLED
+agent_category: OOM_KILLED
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-05
+expected_failure_signals:
+  - OOMKilled
+  - CrashLoopBackOff
+root_cause_keywords:
+  - OOMKilled
+  - memory
+  - 48Mi

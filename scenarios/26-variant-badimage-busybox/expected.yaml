@@ -1,0 +1,9 @@
+id: 26-variant-badimage-busybox
+category: IMAGE_NOT_FOUND
+agent_category: IMAGE_NOT_FOUND
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-26
+expected_failure_signals: [ImagePullBackOff, ErrImagePull]
+root_cause_keywords: [busybox, 99.99-fake, pull]

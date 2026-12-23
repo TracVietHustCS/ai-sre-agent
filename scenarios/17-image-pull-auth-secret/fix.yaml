@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-17
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-17}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-17}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-17}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}

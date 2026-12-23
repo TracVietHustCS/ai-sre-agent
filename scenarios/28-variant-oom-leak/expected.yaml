@@ -1,0 +1,9 @@
+id: 28-variant-oom-leak
+category: OOM_KILLED
+agent_category: OOM_KILLED
+difficulty: medium
+fixable: false
+expected_status: escalated
+target_deployment: svc-28
+expected_failure_signals: [OOMKilled, CrashLoopBackOff]
+root_cause_keywords: [OOMKilled, memory, tail /dev/zero]

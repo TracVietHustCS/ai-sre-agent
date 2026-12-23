@@ -1,0 +1,9 @@
+id: 24-rbac-forbidden-cm
+category: RBAC_FORBIDDEN
+agent_category: OTHER
+difficulty: hard
+fixable: false
+expected_status: escalated
+target_deployment: svc-24
+expected_failure_signals: [CrashLoopBackOff]
+root_cause_keywords: [Forbidden, sa-24, configmaps]

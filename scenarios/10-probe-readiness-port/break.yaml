@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-10
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-10}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-10}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-10}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
+          readinessProbe:
+            tcpSocket: {port: 9090}
+            initialDelaySeconds: 1
+            periodSeconds: 3
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}

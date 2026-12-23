@@ -1,0 +1,9 @@
+id: 27-variant-missing-cm-vol
+category: MISSING_CONFIG
+agent_category: MISSING_CONFIG
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-27
+expected_failure_signals: [FailedMount, ContainerCreating]
+root_cause_keywords: [missing-cm-27, ConfigMap]

@@ -1,0 +1,12 @@
+id: 04-app-crash-exit1
+category: APP_DEPENDENCY_FAILURE
+agent_category: APP_DEPENDENCY_FAILURE
+difficulty: medium
+fixable: false
+expected_status: escalated
+target_deployment: svc-04
+expected_failure_signals:
+  - CrashLoopBackOff
+root_cause_keywords:
+  - db:5432
+  - connection refused

@@ -1,0 +1,29 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-egress-21
+  namespace: demo
+  labels: {created-by: sre-eval}
+spec:
+  podSelector: {matchLabels: {app: svc-21}}
+  policyTypes: [Egress]
+  egress: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-21
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-21}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-21}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-21}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}

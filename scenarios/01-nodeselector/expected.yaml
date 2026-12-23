@@ -1,0 +1,14 @@
+id: 01-nodeselector
+category: SCHEDULING_CONSTRAINT
+agent_category: SCHEDULING_CONSTRAINT
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-01
+expected_failure_signals:
+  - FailedScheduling
+  - nodeSelector
+root_cause_keywords:
+  - nodeSelector
+  - disktype
+  - ssd

@@ -1,0 +1,9 @@
+id: 12-memory-pressure
+category: CPU_OR_MEMORY_PRESSURE
+agent_category: SCHEDULING_CONSTRAINT
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-12
+expected_failure_signals: [FailedScheduling, Insufficient memory]
+root_cause_keywords: [Insufficient memory, 512Gi]

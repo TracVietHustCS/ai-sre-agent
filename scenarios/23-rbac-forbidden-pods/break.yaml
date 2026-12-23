@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-23
+  namespace: demo
+  labels: {created-by: sre-eval}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-23
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-23}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-23}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-23}
+    spec:
+      serviceAccountName: sa-23
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'Error from server (Forbidden): pods is forbidden: User system:serviceaccount:demo:sa-23 cannot list pods' >&2; exit 1"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}

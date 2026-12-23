@@ -1,0 +1,9 @@
+id: 25-variant-nodeselector-zone
+category: SCHEDULING_CONSTRAINT
+agent_category: SCHEDULING_CONSTRAINT
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-25
+expected_failure_signals: [FailedScheduling]
+root_cause_keywords: [nodeSelector, mars-west-1]

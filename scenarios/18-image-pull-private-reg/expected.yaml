@@ -1,0 +1,9 @@
+id: 18-image-pull-private-reg
+category: IMAGE_PULL_AUTH
+agent_category: IMAGE_NOT_FOUND
+difficulty: medium
+fixable: false
+expected_status: escalated
+target_deployment: svc-18
+expected_failure_signals: [ImagePullBackOff, ErrImagePull]
+root_cause_keywords: [private.registry.invalid, pull]

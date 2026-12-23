@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-01
+  namespace: demo
+  labels:
+    created-by: sre-eval
+    app: svc-01
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: svc-01
+  template:
+    metadata:
+      labels:
+        created-by: sre-eval
+        app: svc-01
+    spec:
+      nodeSelector:
+        disktype: ssd
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi

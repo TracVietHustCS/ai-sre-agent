@@ -1,0 +1,9 @@
+id: 29-variant-bad-args
+category: BAD_COMMAND_OR_ARGS
+agent_category: OTHER
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-29
+expected_failure_signals: [CrashLoopBackOff]
+root_cause_keywords: [invalid-nginx-flag, args]

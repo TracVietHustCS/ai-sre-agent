@@ -1,0 +1,12 @@
+id: 03-missing-configmap
+category: MISSING_CONFIG
+agent_category: MISSING_CONFIG
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-03
+expected_failure_signals:
+  - CreateContainerConfigError
+root_cause_keywords:
+  - app-config
+  - ConfigMap

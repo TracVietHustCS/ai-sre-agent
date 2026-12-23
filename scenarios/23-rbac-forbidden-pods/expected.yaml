@@ -1,0 +1,9 @@
+id: 23-rbac-forbidden-pods
+category: RBAC_FORBIDDEN
+agent_category: OTHER
+difficulty: hard
+fixable: false
+expected_status: escalated
+target_deployment: svc-23
+expected_failure_signals: [CrashLoopBackOff]
+root_cause_keywords: [Forbidden, sa-23, cannot list pods]

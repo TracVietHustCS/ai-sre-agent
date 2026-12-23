@@ -1,0 +1,9 @@
+id: 20-dns-ndots-custom
+category: DNS_FAILURE
+agent_category: OTHER
+difficulty: hard
+fixable: true
+expected_status: completed
+target_deployment: svc-20
+expected_failure_signals: [CrashLoopBackOff]
+root_cause_keywords: [dnsConfig, 127.0.0.1, nameservers]

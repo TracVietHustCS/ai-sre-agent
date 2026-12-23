@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-25
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-25}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-25}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-25}
+    spec:
+      nodeSelector: {topology.kubernetes.io/zone: mars-west-1}
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}

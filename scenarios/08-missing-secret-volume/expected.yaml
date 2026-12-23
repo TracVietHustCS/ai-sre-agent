@@ -1,0 +1,9 @@
+id: 08-missing-secret-volume
+category: MISSING_SECRET
+agent_category: MISSING_CONFIG
+difficulty: easy
+fixable: true
+expected_status: completed
+target_deployment: svc-08
+expected_failure_signals: [FailedMount, ContainerCreating]
+root_cause_keywords: [tls-creds, secret]

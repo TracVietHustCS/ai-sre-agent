@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-17
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-17}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-17}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-17}
+    spec:
+      imagePullSecrets:
+        - name: nonexistent-regcred
+      containers:
+        - name: app
+          image: ghcr.io/nonexistent-org/private-app:v1
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}

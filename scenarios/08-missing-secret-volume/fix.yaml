@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tls-creds
+  namespace: demo
+  labels: {created-by: sre-eval}
+type: Opaque
+stringData:
+  cert: dummy-cert

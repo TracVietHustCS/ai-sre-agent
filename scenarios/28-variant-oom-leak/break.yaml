@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-28
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-28}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-28}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-28}
+    spec:
+      containers:
+        - name: app
+          image: busybox:1.36
+          command: ["sh", "-c", "tail /dev/zero"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 48Mi}}

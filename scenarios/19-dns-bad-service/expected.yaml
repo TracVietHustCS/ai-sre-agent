@@ -1,0 +1,9 @@
+id: 19-dns-bad-service
+category: DNS_FAILURE
+agent_category: APP_DEPENDENCY_FAILURE
+difficulty: hard
+fixable: false
+expected_status: escalated
+target_deployment: svc-19
+expected_failure_signals: [CrashLoopBackOff]
+root_cause_keywords: [nonexistent-svc, nslookup, NXDOMAIN]

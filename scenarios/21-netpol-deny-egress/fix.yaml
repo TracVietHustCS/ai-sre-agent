@@ -1,0 +1,11 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-egress-21
+  namespace: demo
+  labels: {created-by: sre-eval}
+spec:
+  podSelector: {matchLabels: {app: svc-21}}
+  policyTypes: [Egress]
+  egress:
+    - {}

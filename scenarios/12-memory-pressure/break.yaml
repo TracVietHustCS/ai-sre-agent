@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-12
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-12}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-12}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-12}
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27
+          resources:
+            requests: {cpu: 10m, memory: 512Gi}
+            limits: {memory: 512Gi}

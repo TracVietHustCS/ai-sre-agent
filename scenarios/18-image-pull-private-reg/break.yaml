@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: svc-18
+  namespace: demo
+  labels: {created-by: sre-eval, app: svc-18}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: svc-18}}
+  template:
+    metadata:
+      labels: {created-by: sre-eval, app: svc-18}
+    spec:
+      containers:
+        - name: app
+          image: private.registry.invalid/team/app:1.0
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 128Mi}}
