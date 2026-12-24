@@ -1,0 +1,37 @@
+{
+  "method": "evidence_risk_heuristic_v1",
+  "feature_columns": [
+    "classifier_label",
+    "classifier_confidence",
+    "confidence_margin",
+    "prediction_entropy",
+    "n_events",
+    "n_warnings",
+    "n_resources",
+    "text_length",
+    "n_error_patterns",
+    "has_explicit_error"
+  ],
+  "feature_version": "router_text_v1",
+  "normalization_version": "collapse_whitespace_v1",
+  "risk_threshold": 0.8,
+  "weights": {
+    "classifier_confidence": 0.25,
+    "confidence_margin": 0.15,
+    "explicit_error": 0.45,
+    "one_known_pattern": 0.15
+  },
+  "positive_class": "strong",
+  "router_classes": [
+    0,
+    1
+  ],
+  "router_sha256": "1c2b8d5d46da561ef86268cc90519dd39b86984faffc7289219ad18058984d96",
+  "classifier_sha256": "9604263bb231afde993a725683e2e32d7d850952ab2e63be1a21c93b160109c5",
+  "train_dataset_sha256": "bc67520dab9ea2bb6a183fcd9e247f56a34ccd0060e5ada496f52c834d554ace",
+  "validation_dataset_sha256": "ba022ecc87251ba9b8265565ee6daf9aa74e20c6065ce14e1114a51e2a60b074",
+  "source_dataset_sha256": "4cf5aa98b9e4857aece1632b94f3b1522e178a51519a129687fa79268ca15179",
+  "source_split_sha256": "8205fab134a99143476601a815e8e3ec1f1459d946ff1eafe8e82702a4788560",
+  "train_warnings": [],
+  "test_evaluated": false
+}
