@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-api
+  namespace: demo
+  labels:
+    app: shop-api
+    app.kubernetes.io/part-of: coffee-shop
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: shop-api
+  template:
+    metadata:
+      labels:
+        app: shop-api
+        app.kubernetes.io/part-of: coffee-shop
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: shop-api
+          image: python:3.12-slim
+          command: ["python", "/app/api.py"]
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: shop-config
+          env:
+            - name: APP_VERSION
+              value: "v1"
+            - name: REDIS_HOST
+              value: "redis"
+            - name: REDIS_PORT
+              value: "6379"
+            - name: FAIL_ON_BOOT
+              value: "0"
+            - name: PAYMENT_URL
+              value: ""
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: code
+              mountPath: /app/api.py
+              subPath: api.py
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: shop-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-api
+  namespace: demo
+  labels:
+    app: shop-api
+    app.kubernetes.io/part-of: coffee-shop
+spec:
+  selector:
+    app: shop-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
