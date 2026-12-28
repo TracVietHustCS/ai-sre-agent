@@ -46,6 +46,16 @@ model_list:
       input_cost_per_token: 0.0000003     # $0,30 / 1M
       output_cost_per_token: 0.0000025    # $2,50 / 1M
 
+  # Embedding (text -> vector 1024 chiều), gọi qua /v1/embeddings, không phải model chat
+  - model_name: embed
+    litellm_params:
+      model: bedrock/amazon.titan-embed-text-v2:0
+      aws_region_name: us-east-1
+      aws_access_key_id: os.environ/AWS_ACCESS_KEY_ID
+      aws_secret_access_key: os.environ/AWS_SECRET_ACCESS_KEY
+      input_cost_per_token: 0.00000002    # $0,02 / 1M (chỉ tính token vào)
+      output_cost_per_token: 0
+
   # Không có key AWS? Tạm dùng nhà cung cấp khác (bỏ comment, comment khối Bedrock tương ứng):
   # - model_name: cheap
   #   litellm_params:

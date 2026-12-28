@@ -4,7 +4,7 @@ Terraform tạo phần AWS để LiteLLM gọi được Bedrock. Thiết kế ch
 
 ```
 Tài khoản AWS đồ án (us-east-1)
-├── IAM policy  ai-sre-bedrock-invoke     chỉ InvokeModel* trên 4 model
+├── IAM policy  ai-sre-bedrock-invoke     chỉ InvokeModel* trên 5 model
 ├── IAM group   ai-sre-bedrock-users      gắn policy trên
 ├── IAM user    ai-sre-<thành viên> × 6   mỗi người 1 access key, không có console
 └── Budget      ai-sre-monthly            $15/tháng, mail ở 50/80/100% và khi dự báo vượt
@@ -15,6 +15,7 @@ Tài khoản AWS đồ án (us-east-1)
 | `amazon.nova-micro-v1:0` | `cheap` | trực tiếp |
 | `openai.gpt-oss-120b-1:0` | `strong` | trực tiếp |
 | `amazon.nova-lite-v1:0` | `cheap-backup` | trực tiếp |
+| `amazon.titan-embed-text-v2:0` | `embed` | trực tiếp |
 | `global.amazon.nova-2-lite-v1:0` | `strong-backup` | inference profile `global.` |
 
 Đổi model: sửa `foundation_models` / `global_profile_models` trong `variables.tf` (hoặc ghi đè trong `terraform.tfvars`), rồi `terraform apply`. Nhớ sửa cả `infra/litellm/config*.yaml`.
@@ -62,7 +63,7 @@ AWS_SECRET_ACCESS_KEY=...
 ## Bảo mật
 
 - `terraform.tfstate` chứa **secret của mọi key dạng plaintext**. File này đã gitignore và chỉ nằm trên máy người chạy. Không gửi, không commit, không để vào thư mục đồng bộ cloud.
-- Policy chỉ cho gọi đúng 4 model. Lộ key thì chỉ tốn tiền gọi model, không làm được gì khác với tài khoản.
+- Policy chỉ cho gọi đúng 5 model. Lộ key thì chỉ tốn tiền gọi model, không làm được gì khác với tài khoản.
 - Budget **chỉ cảnh báo, không chặn**. Lớp chặn thật là `max_budget` trong LiteLLM trên từng máy (khoảng $2,5/người).
 - Model của bên thứ ba (ví dụ Claude, gpt-oss) có thể cần quyền AWS Marketplace ở lần gọi đầu tiên. Nên gọi thử một lần bằng user admin trước khi phát key.
 

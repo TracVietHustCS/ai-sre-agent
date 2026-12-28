@@ -15,12 +15,13 @@ Bản chỉnh sửa được: [`bedrock-architecture.drawio`](bedrock-architectu
 | `cheap` | `amazon.nova-micro-v1:0` | $0,035 / $0,14 mỗi 1M token vào/ra; có tool calling |
 | `strong` | `openai.gpt-oss-120b-1:0` | $0,15 / $0,60 mỗi 1M token vào/ra; open-weight của OpenAI, có tool calling và reasoning. Rẻ nhất trong nhóm model mạnh gọi được (xem "Thay đổi so với thiết kế ban đầu") |
 | Model dự phòng | `amazon.nova-lite-v1:0` cho `cheap`, `global.amazon.nova-2-lite-v1:0` cho `strong` | $0,06 / $0,24 và $0,30 / $2,50. Nova 2 Lite khác nhà cung cấp với gpt-oss nên ít khi lỗi cùng lúc; cũng là ứng viên thay `strong` nếu gpt-oss yếu |
+| `embed` | `amazon.titan-embed-text-v2:0` | $0,02 mỗi 1M token vào; đổi text thành vector 1024 chiều cho RAG, đọc tối đa 8k token mỗi đoạn |
 | Region | `us-east-1` | Cả bốn model đều gọi được từ đây. Nova 2 Lite dùng profile `global.` (rẻ hơn khoảng 10% so với gọi trong region) |
 | API | Converse, qua `bedrock/converse/...` | LiteLLM hỗ trợ tool calling qua API này |
 | Tài khoản | Tài khoản AWS sẵn có của một thành viên, không thuộc Organization nào, gần như chỉ dùng cho đồ án | Tài khoản mới tạo bị AWS khóa Bedrock nhiều ngày; tài khoản cũ gọi được ngay và không có SCP chặn |
-| Credential | Mỗi thành viên 1 IAM user + access key, policy chỉ gọi 4 model | Khớp khung `.env` có sẵn của LiteLLM, không phải làm mới credential định kỳ |
+| Credential | Mỗi thành viên 1 IAM user + access key, policy chỉ gọi 5 model đã chọn | Khớp khung `.env` có sẵn của LiteLLM, không phải làm mới credential định kỳ |
 | Hạ tầng | Terraform cho IAM và Budget (`infra/aws-bedrock/`) | Tái tạo được, review được qua PR, `terraform destroy` là sạch |
-| Không dùng | Bedrock Agents, Knowledge Bases, Titan Embeddings | Trùng với LangGraph, Qdrant và MiniLM |
+| Không dùng | Bedrock Agents, Knowledge Bases | Trùng với LangGraph và Qdrant |
 
 Giá lấy từ bảng giá công khai của AWS cho `us-east-1`.
 
@@ -116,7 +117,7 @@ Toàn bộ viết bằng Terraform ở [`infra/aws-bedrock/`](../../infra/aws-be
 - [x] AWS Budgets $15/tháng cho cả tài khoản, gửi về 1 email ở 50%, 80%, 100% và khi dự báo vượt 100%.
 - [x] `allowed_account_ids` trong provider để không apply nhầm sang tài khoản khác.
 - [x] `terraform apply` (2026-12-11; chuyển sang tài khoản mới và apply lại 2026-12-13). Policy đã kiểm tra bằng key thật: 4 model qua được IAM, model khác và `ListFoundationModels` bị `AccessDenied`.
-- [ ] Gửi key **riêng** cho từng người sau khi gọi thử model thành công.
+- [x] Gửi key **riêng** cho từng người sau khi gọi thử model thành công (2026-12-13: đã thử cả 5 key gọi được model, gửi riêng từng người).
 
 **Xong khi:** key của một thành viên gọi được 4 model đã chọn và bị từ chối với model khác.
 
@@ -126,7 +127,7 @@ Toàn bộ viết bằng Terraform ở [`infra/aws-bedrock/`](../../infra/aws-be
 
 Leader dựng service LiteLLM trong Docker Compose (`infra/docker-compose.yml`), chạy local trên máy từng người. Phần này chỉ sửa `infra/litellm/config.yaml` và `infra/.env.example`.
 
-- [ ] Sửa `infra/litellm/config.yaml`, giữ các thiết lập sẵn có của leader (`master_key`, `drop_params`, `num_retries`):
+- [x] Sửa `infra/litellm/config.yaml`, giữ các thiết lập sẵn có của leader (`master_key`, `drop_params`, `num_retries`):
 
 ```yaml
 model_list:
@@ -178,9 +179,9 @@ litellm_settings:
   budget_duration: 30d
 ```
 
-- [ ] Khai báo giá thủ công như trên, vì LiteLLM có thể chưa biết giá model mới; thiếu giá thì chi phí ghi là 0 và `max_budget` mất tác dụng.
-- [ ] Bỏ comment `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` trong `infra/.env.example`. Key thật chỉ nằm trong `infra/.env` (đã gitignore) trên máy từng người.
-- [ ] Tạo `infra/litellm/config.eval.yaml` giống hệt nhưng **không có `fallbacks`**, để số liệu eval không lẫn nhiều model. Fallback `cheap → strong` hiện tại còn tệ hơn: ca của `cheap` bị lỗi sẽ âm thầm chạy bằng `strong`.
+- [x] Khai báo giá thủ công như trên, vì LiteLLM có thể chưa biết giá model mới; thiếu giá thì chi phí ghi là 0 và `max_budget` mất tác dụng.
+- [x] Bỏ comment `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` trong `infra/.env.example`. Key thật chỉ nằm trong `infra/.env` (đã gitignore) trên máy từng người.
+- [x] Tạo `infra/litellm/config.eval.yaml` giống hệt nhưng **không có `fallbacks`**, để số liệu eval không lẫn nhiều model. Fallback trong `config.yaml` chỉ chuyển sang model dự phòng **cùng hạng** (`cheap → cheap-backup`, `strong → strong-backup`), không chuyển `cheap → strong`.
 
 **Xong khi:** gọi `cheap` và `strong` qua LiteLLM thành công, chi phí được ghi khác 0.
 

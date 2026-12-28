@@ -87,6 +87,7 @@ Cần Docker có compose plugin và quyền sudo. Các bước giống hệt ph�
 > Cách Bedrock nối vào LiteLLM (luồng request, key, đọc `config.yaml`, đổi model): [`docs/design/litellm-bedrock.md`](../docs/design/litellm-bedrock.md).
 
 - `cheap` = Nova Micro, `strong` = gpt-oss-120b; khi lỗi tự chuyển sang `cheap-backup` (Nova Lite) / `strong-backup` (Nova 2 Lite).
+- `embed` = Titan Text Embeddings V2 (text → vector 1024 chiều), gọi qua `/v1/embeddings`.
 - Key AWS là **key riêng của bạn** (người phụ trách Bedrock gửi riêng). Không gửi lại cho ai, không commit, không dán vào chat nhóm.
 - `max_budget: 2.5` USD mỗi 30 ngày trên máy bạn; vượt là LiteLLM chặn.
 
@@ -134,12 +135,12 @@ Lưu ý khi viết agent (đã đo ở Bước 4, chi tiết trong [`docs/design
 | Lỗi | Nguyên nhân / cách xử lý |
 |---|---|
 | `401` / `Authentication Error` | Sai `LITELLM_MASTER_KEY` trong header |
-| `AccessDeniedException` từ Bedrock | Sai key AWS, hoặc gọi model ngoài 4 model được phép |
+| `AccessDeniedException` từ Bedrock | Sai key AWS, hoặc gọi model ngoài 5 model được phép |
 | `Budget has been exceeded` | Hết $2,5 / 30 ngày trên máy bạn; báo người phụ trách Bedrock |
 | Câu trả lời của `strong` rỗng | `max_tokens` quá nhỏ, tăng lên |
 | Lộ key (lỡ commit, dán vào chat) | Báo ngay người phụ trách Bedrock để đổi key |
 
-**Kiểm tra nhanh LiteLLM + Bedrock** (chat, tool calling, streaming, JSON cho Critic trên cả 4 model, tốn dưới $0,05): xem đầu file [`scripts/smoke_bedrock.py`](../scripts/smoke_bedrock.py).
+**Kiểm tra nhanh LiteLLM + Bedrock** (chat, tool calling, streaming, JSON cho Critic trên 4 model chat, tốn dưới $0,05): xem đầu file [`scripts/smoke_bedrock.py`](../scripts/smoke_bedrock.py).
 
 **Chạy eval:** dùng cấu hình không fallback, để mỗi lượt chắc chắn chạy đúng model được chọn:
 

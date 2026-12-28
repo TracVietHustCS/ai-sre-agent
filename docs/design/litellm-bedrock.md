@@ -18,9 +18,9 @@ LiteLLM proxy  (Docker, 127.0.0.1:4000, mỗi người một bản trên máy m�
    │  4. ghi token + chi phí vào Postgres, chặn khi vượt max_budget
    ▼
 Amazon Bedrock (us-east-1, tài khoản AWS của đồ án)
-   │  IAM policy chỉ cho gọi đúng 4 model
+   │  IAM policy chỉ cho gọi đúng 5 model
    ▼
-Nova Micro / gpt-oss-120b / Nova Lite / Nova 2 Lite
+Nova Micro / gpt-oss-120b / Nova Lite / Nova 2 Lite / Titan Embed V2
 ```
 
 **Ý chính:** agent chỉ biết hai tên `cheap` và `strong`, và nói chuyện bằng API kiểu OpenAI. Mọi chi tiết Bedrock (model ID, region, key, giá) nằm trong **một file** `infra/litellm/config.yaml`. Đổi model hay đổi nhà cung cấp thì không sửa code agent.
@@ -33,6 +33,7 @@ Nova Micro / gpt-oss-120b / Nova Lite / Nova 2 Lite
 | `strong` | `bedrock/converse/openai.gpt-oss-120b-1:0` | $0,15 / $0,60 | Ca khó, Critic |
 | `cheap-backup` | `bedrock/converse/amazon.nova-lite-v1:0` | $0,06 / $0,24 | Tự động khi `cheap` lỗi |
 | `strong-backup` | `bedrock/converse/global.amazon.nova-2-lite-v1:0` | $0,30 / $2,50 | Tự động khi `strong` lỗi |
+| `embed` | `bedrock/amazon.titan-embed-text-v2:0` | $0,02 / không tính | Text → vector 1024 chiều (RAG), gọi qua `/v1/embeddings` |
 
 Lý do chọn: [`bedrock.md`](bedrock.md), mục "Thay đổi so với thiết kế ban đầu".
 
@@ -62,7 +63,7 @@ Một khối model:
     output_cost_per_token: 0.0000006                   # $0,60 / 1M
 ```
 
-- **`bedrock/converse/`**: dùng Converse API của Bedrock, API chung cho mọi model, có tool calling và streaming. Không dùng `bedrock/<id>` kiểu cũ.
+- **`bedrock/converse/`**: dùng Converse API của Bedrock, API chung cho mọi model, có tool calling và streaming. Không dùng `bedrock/<id>` kiểu cũ, trừ `embed`: Converse chỉ dành cho chat.
 - **Tiền tố `global.`** (ở `strong-backup`): đây là *inference profile*. AWS tự chọn region còn trống để chạy, đổi lại IAM cần thêm quyền (Terraform đã lo).
 - **Giá khai báo tay**: LiteLLM có thể chưa biết giá model mới. Thiếu giá thì chi phí ghi là 0 và `max_budget` mất tác dụng, nên **thêm model nào cũng phải điền giá**. Giá lấy từ trang giá Bedrock, đơn vị USD/token (giá mỗi 1M chia 1.000.000).
 
@@ -122,8 +123,15 @@ set -a; . ./.env; set +a
 H="Authorization: Bearer $LITELLM_MASTER_KEY"
 
 curl -s http://127.0.0.1:4000/health/liveliness                          # "I'm alive!"
-curl -s http://127.0.0.1:4000/v1/models -H "$H" | jq -r '.data[].id'     # 4 tên ảo
+curl -s http://127.0.0.1:4000/v1/models -H "$H" | jq -r '.data[].id'     # 5 tên ảo
 curl -s http://127.0.0.1:4000/global/spend -H "$H"                       # đã tiêu bao nhiêu / max_budget
+```
+
+Kiểm tra `embed` (kết quả đúng là `1024`, số chiều của vector):
+
+```bash
+curl -s http://127.0.0.1:4000/v1/embeddings -H "$H" -H "Content-Type: application/json" \
+  -d '{"model":"embed","input":"pod ImagePullBackOff"}' | jq '.data[0].embedding | length'
 ```
 
 Kiểm tra đầy đủ (chat, tool, nhiều lượt, streaming, JSON Critic trên 4 model; tốn dưới $0,05): xem đầu file [`scripts/smoke_bedrock.py`](../../scripts/smoke_bedrock.py).
