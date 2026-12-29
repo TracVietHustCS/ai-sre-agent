@@ -562,22 +562,25 @@ class MockBackend:
             thread_id=thread_id,
             status="completed",
             message=(
-                f"Đã áp dụng bản sửa cho `{pod_name}` và xác minh thành công. "
-                "Pod hiện đã chuyển sang trạng thái **Running (1/1)**."
+                f"Mô phỏng đã cập nhật `{pod_name}` thành **Running (1/1)**. "
+                "Đây chỉ là trạng thái giả lập trong bộ nhớ; Kubernetes không bị thay đổi."
             ),
             steps=[
                 AgentStep(
                     node="apply",
-                    title="Apply: thực thi write tool qua guards.py",
-                    detail=f"Chạy `{proposal.action_preview}` — vượt qua kiểm tra guardrails.",
-                    tool_name="patch_deployment",
+                    title="Apply (mô phỏng): cập nhật trạng thái Pod giả lập",
+                    detail=(
+                        f"Mô phỏng thao tác `{proposal.action_preview}` trong MockBackend. "
+                        "Không gọi write tool hoặc Kubernetes API."
+                    ),
+                    tool_name=None,
                     duration_ms=610,
                 ),
                 AgentStep(
                     node="verify",
-                    title="Verify: đọc lại trạng thái cluster",
-                    detail=f"Pod `{pod_name}` đạt trạng thái Ready 1/1 (Running). Goal achieved.",
-                    tool_name="get_pod_status",
+                    title="Verify (mô phỏng): kiểm tra Pod giả lập",
+                    detail=f"MockBackend báo `{pod_name}` Ready 1/1 (Running). Không đọc cluster thật.",
+                    tool_name=None,
                     duration_ms=280,
                 ),
             ],

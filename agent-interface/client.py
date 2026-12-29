@@ -7,13 +7,14 @@ from typing import Protocol
 
 import httpx
 
-from mock_backend import SCENARIOS, MockBackend
+from mock_backend import MockBackend
 from schemas import AgentResponse, DecisionAction, PodInfo, ScenarioInfo
 
 
 class BackendClient(Protocol):
     is_mock: bool
     cluster_mode_label: str
+    cluster_data_available: bool
 
     def list_namespaces(self) -> list[str]: ...
     def list_scenarios(self) -> list[ScenarioInfo]: ...
@@ -29,11 +30,20 @@ class BackendClient(Protocol):
     ) -> AgentResponse: ...
 
 
+class BackendCommunicationError(RuntimeError):
+    """The FastAPI agent could not return a valid response."""
+
+
+class BackendCapabilityError(RuntimeError):
+    """The configured backend does not provide the requested cluster operation."""
+
+
 class MockClientAdapter:
     """Thin adapter marking MockBackend as mock mode."""
 
     is_mock = True
     cluster_mode_label = "Chế độ giả lập (`DASHBOARD_MOCK=1`)"
+    cluster_data_available = True
 
     def __init__(self, backend: MockBackend) -> None:
         self._backend = backend
@@ -69,8 +79,7 @@ class LiveBackendClient:
     """Live client (DASHBOARD_MOCK=0).
 
     - Cluster panel (namespaces, pods, inject, cleanup): talks directly to Kubernetes
-      via ``KubeCluster`` (kubeconfig / in-cluster), falling back to backend HTTP API
-      if kubeconfig is unavailable.
+      via ``KubeCluster`` (kubeconfig / in-cluster).
     - Chat panel (query, decision): talks to FastAPI ``agent-backend`` over HTTP.
     """
 
@@ -79,133 +88,115 @@ class LiveBackendClient:
     def __init__(self, base_url: str, timeout: float = 120.0) -> None:
         self.base_url = base_url.rstrip("/")
         self._timeout = timeout
-        self._kube = self._try_init_kube()
+        self.cluster_error: str | None = None
+        try:
+            self._kube = self._try_init_kube()
+        except Exception as exc:
+            self._kube = None
+            self.cluster_error = type(exc).__name__
         if self._kube is not None:
             self.cluster_mode_label = "Cluster: **Kubernetes thật** (`kubeconfig`)"
         else:
-            self.cluster_mode_label = f"Cluster qua backend: `{self.base_url}`"
+            self.cluster_mode_label = "FastAPI only: backend has no cluster inventory endpoints"
+
+    @property
+    def cluster_data_available(self) -> bool:
+        return self._kube is not None
 
     @staticmethod
     def _try_init_kube():
         if os.getenv("DASHBOARD_USE_KUBE", "1").strip().lower() in {"0", "false", "no"}:
             return None
-        try:
-            from kube_cluster import KubeCluster
 
-            return KubeCluster()
-        except Exception:
-            return None
+        from kube_cluster import KubeCluster
+
+        return KubeCluster()
 
     def _client(self) -> httpx.Client:
         return httpx.Client(base_url=self.base_url, timeout=self._timeout)
 
+    def _require_cluster(self, capability: str) -> None:
+        if self._kube is None:
+            raise BackendCapabilityError(
+                f"The FastAPI backend does not provide {capability}. "
+                "Enable Kubernetes access with DASHBOARD_USE_KUBE=1 to use this operation."
+            )
+
     def list_namespaces(self) -> list[str]:
-        if self._kube is not None:
-            try:
-                return self._kube.list_namespaces()
-            except Exception:
-                return ["demo", "default"]
-        try:
-            with self._client() as client:
-                resp = client.get("/api/namespaces")
-                resp.raise_for_status()
-                return list(resp.json().get("namespaces", ["demo"]))
-        except Exception:
-            return ["demo", "default"]
+        self._require_cluster("namespace inventory")
+        return self._kube.list_namespaces()
 
     def list_scenarios(self) -> list[ScenarioInfo]:
-        if self._kube is not None:
-            return self._kube.list_scenarios()
-        try:
-            with self._client() as client:
-                resp = client.get("/api/scenarios")
-                resp.raise_for_status()
-                return [
-                    ScenarioInfo(
-                        key=s["key"],
-                        label=s["label"],
-                        category=s.get("category", "UNKNOWN"),
-                        description=s.get("description", ""),
-                    )
-                    for s in resp.json().get("scenarios", [])
-                ]
-        except Exception:
-            return list(SCENARIOS)
+        self._require_cluster("demo scenarios")
+        return self._kube.list_scenarios()
 
     def list_pods(self, namespace: str) -> list[PodInfo]:
-        if self._kube is not None:
-            return self._kube.list_pods(namespace)
-        with self._client() as client:
-            resp = client.get("/api/pods", params={"namespace": namespace})
-            resp.raise_for_status()
-            pods = []
-            for p in resp.json().get("pods", []):
-                pods.append(
-                    PodInfo(
-                        name=p["name"],
-                        namespace=p.get("namespace", namespace),
-                        status=p["status"],
-                        health=p.get("health", "running"),
-                        ready=p.get("ready", "0/1"),
-                        restarts=int(p.get("restarts", 0)),
-                        age=p.get("age", "-"),
-                        scenario_key=p.get("scenario_key"),
-                    )
-                )
-            return pods
+        self._require_cluster("pod inventory")
+        return self._kube.list_pods(namespace)
 
     def inject_fault(self, namespace: str, scenario_key: str) -> PodInfo:
-        if self._kube is not None:
-            return self._kube.inject_fault(namespace, scenario_key)
-        with self._client() as client:
-            resp = client.post(
-                "/api/inject",
-                json={"namespace": namespace, "scenario": scenario_key},
-            )
-            resp.raise_for_status()
-            p = resp.json().get("pod", {})
-            return PodInfo(
-                name=p.get("name", f"{scenario_key}-pod"),
-                namespace=namespace,
-                status=p.get("status", "Pending"),
-                health=p.get("health", "error"),
-                ready=p.get("ready", "0/1"),
-                restarts=int(p.get("restarts", 0)),
-                age=p.get("age", "1s"),
-                scenario_key=scenario_key,
-            )
+        self._require_cluster("fault injection")
+        return self._kube.inject_fault(namespace, scenario_key)
 
     def cleanup_namespace(self, namespace: str) -> int:
-        if self._kube is not None:
-            return self._kube.cleanup_namespace(namespace)
-        with self._client() as client:
-            resp = client.post("/api/cleanup", json={"namespace": namespace})
-            resp.raise_for_status()
-            return int(resp.json().get("removed", 0))
+        self._require_cluster("namespace cleanup")
+        return self._kube.cleanup_namespace(namespace)
 
-    def query(self, thread_id: str, prompt: str, namespace: str) -> AgentResponse:
+    @staticmethod
+    def _http_error_detail(response: httpx.Response) -> str:
+        try:
+            body = response.json()
+        except ValueError:
+            body = response.text
+        if isinstance(body, dict):
+            body = body.get("detail", body.get("message", response.text))
+        detail = body if isinstance(body, str) else str(body)
+        return detail.strip()[:300]
+
+    def _agent_request(
+        self,
+        path: str,
+        payload: dict,
+        thread_id: str,
+    ) -> AgentResponse:
         try:
             with self._client() as client:
-                resp = client.post(
-                    "/api/query",
-                    json={
-                        "thread_id": thread_id,
-                        "query": prompt,
-                        "namespace": namespace,
-                    },
-                )
-                resp.raise_for_status()
-                return AgentResponse.from_dict(resp.json())
-        except httpx.ConnectError:
-            return AgentResponse(
-                thread_id=thread_id,
-                status="error",
-                message=(
-                    f"Chưa kết nối được tới `agent-backend` tại `{self.base_url}`.\n\n"
-                    "Bảng pod bên trái đang đọc **trực tiếp từ Kubernetes** bình thường; "
-                    "khi nào `agent-backend` (FastAPI) chạy ở cổng `8000` thì chat agent sẽ hoạt động."
-                ),
-            )
+                response = client.post(path, json=payload)
+                response.raise_for_status()
+        except httpx.TimeoutException as exc:
+            raise BackendCommunicationError(
+                f"Request to {path} timed out after {self._timeout:g} seconds."
+            ) from exc
+        except httpx.HTTPStatusError as exc:
+            detail = self._http_error_detail(exc.response)
+            suffix = f": {detail}" if detail else ""
+            raise BackendCommunicationError(
+                f"Backend returned HTTP {exc.response.status_code} for {path}{suffix}"
+            ) from exc
+        except httpx.RequestError as exc:
+            raise BackendCommunicationError(
+                f"Could not reach the FastAPI backend at {self.base_url}: {exc}"
+            ) from exc
+
+        try:
+            data = response.json()
+            if not isinstance(data, dict):
+                raise ValueError("response JSON must be an object")
+            result = AgentResponse.from_dict(data)
+            if result.thread_id != thread_id:
+                raise ValueError("response thread_id does not match the request")
+            return result
+        except (ValueError, TypeError, AttributeError, KeyError) as exc:
+            raise BackendCommunicationError(
+                f"Backend returned an invalid response for {path}: {exc}"
+            ) from exc
+
+    def query(self, thread_id: str, prompt: str, namespace: str) -> AgentResponse:
+        return self._agent_request(
+            "/api/query",
+            {"thread_id": thread_id, "query": prompt, "namespace": namespace},
+            thread_id,
+        )
 
     def decide(
         self,
@@ -213,24 +204,15 @@ class LiveBackendClient:
         action: DecisionAction,
         feedback: str | None = None,
     ) -> AgentResponse:
-        try:
-            with self._client() as client:
-                resp = client.post(
-                    "/api/decision",
-                    json={
-                        "thread_id": thread_id,
-                        "decision": action,
-                        "feedback": feedback,
-                    },
-                )
-                resp.raise_for_status()
-                return AgentResponse.from_dict(resp.json())
-        except httpx.ConnectError:
-            return AgentResponse(
-                thread_id=thread_id,
-                status="error",
-                message=f"Mất kết nối tới `agent-backend` tại `{self.base_url}`.",
-            )
+        return self._agent_request(
+            "/api/decision",
+            {
+                "thread_id": thread_id,
+                "decision": action,
+                "feedback": feedback,
+            },
+            thread_id,
+        )
 
 
 def is_mock_enabled() -> bool:

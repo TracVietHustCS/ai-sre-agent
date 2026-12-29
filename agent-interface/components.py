@@ -8,6 +8,14 @@ import streamlit as st
 
 from schemas import AgentResponse, AIContext, PodInfo, UsageStats
 
+STATUS_PRESENTATION = {
+    "awaiting_approval": ("Đang chờ bạn duyệt", st.warning),
+    "completed": ("Đã hoàn tất", st.success),
+    "rejected": ("Đã từ chối", st.info),
+    "escalated": ("Cần người xử lý tiếp", st.warning),
+    "error": ("Không thể hoàn tất yêu cầu", st.error),
+}
+
 CUSTOM_CSS = """
 <style>
 .block-container {
@@ -156,10 +164,13 @@ def render_kpi_cards(pods: list[PodInfo]) -> None:
         )
 
 
-def render_pod_table(pods: list[PodInfo]) -> PodInfo | None:
+def render_pod_table(
+    pods: list[PodInfo],
+    selected_pod: PodInfo | None = None,
+) -> PodInfo | None:
     """Render the pod list and return the pod whose Heal button was clicked (if any)."""
     if not pods:
-        st.info("Namespace này hiện chưa có pod nào.")
+        st.info("Namespace này chưa có Pod nào. Có thể tạo một kịch bản demo ở thanh bên.")
         return None
 
     h_pod, h_status, h_ready, h_age, h_act = st.columns([2.5, 1.9, 0.9, 0.65, 0.95])
@@ -181,7 +192,14 @@ def render_pod_table(pods: list[PodInfo]) -> PodInfo | None:
 
         c_pod.markdown(
             f'<div class="pod-name"><span class="dot {dot_cls}"></span>'
-            f"{html.escape(pod.name)}</div>",
+            f"{html.escape(pod.name)}</div>"
+            + (
+                '<div class="pod-meta"><strong>Đang được điều tra</strong></div>'
+                if selected_pod
+                and selected_pod.namespace == pod.namespace
+                and selected_pod.name == pod.name
+                else ""
+            ),
             unsafe_allow_html=True,
         )
         c_status.markdown(
@@ -209,8 +227,12 @@ def render_pod_table(pods: list[PodInfo]) -> PodInfo | None:
     return heal_target
 
 
-def render_ai_badges(ai_ctx: AIContext | None, usage: UsageStats | None) -> None:
-    """Render compact badges for Classifier, Router, Critic, and Token/Cost."""
+def render_ai_badges(
+    ai_ctx: AIContext | None,
+    usage: UsageStats | None,
+    is_mock: bool = False,
+) -> None:
+    """Render backend AI metadata without implying unavailable components ran."""
     badges: list[str] = []
     if ai_ctx:
         if ai_ctx.classifier_label:
@@ -223,10 +245,19 @@ def render_ai_badges(ai_ctx: AIContext | None, usage: UsageStats | None) -> None
                 f'<span class="ai-badge badge-classifier">'
                 f"Classifier: {html.escape(ai_ctx.classifier_label)}{conf}</span>"
             )
+        elif not is_mock:
+            badges.append(
+                '<span class="ai-badge badge-classifier">Classifier: inactive</span>'
+            )
         if ai_ctx.router_tier:
             badges.append(
                 f'<span class="ai-badge badge-router">'
-                f"Router: {html.escape(ai_ctx.router_tier)}</span>"
+                f"{'Router' if is_mock else 'Model tier'}: "
+                f"{html.escape(ai_ctx.router_tier)}</span>"
+            )
+        if not is_mock:
+            badges.append(
+                '<span class="ai-badge badge-router">ML router: inactive</span>'
             )
         if ai_ctx.critic_status:
             cls = (
@@ -237,6 +268,14 @@ def render_ai_badges(ai_ctx: AIContext | None, usage: UsageStats | None) -> None
             label = "Approved" if ai_ctx.critic_status == "approved" else "Revised"
             badges.append(
                 f'<span class="ai-badge {cls}">Critic: {label}</span>'
+            )
+        elif not is_mock:
+            badges.append(
+                '<span class="ai-badge badge-critic-rev">Critic: unavailable</span>'
+            )
+        if not ai_ctx.rag_sources and not is_mock:
+            badges.append(
+                '<span class="ai-badge badge-usage">RAG: no sources returned</span>'
             )
 
     if usage and usage.total_tokens > 0:
@@ -252,12 +291,36 @@ def render_ai_badges(ai_ctx: AIContext | None, usage: UsageStats | None) -> None
         )
 
 
-def render_assistant_message(response: AgentResponse) -> None:
-    """Render a single assistant turn with badges, steps expander, and proposal box."""
-    render_ai_badges(response.ai_context, response.usage)
+def render_assistant_message(response: AgentResponse, is_mock: bool = False) -> None:
+    """Render an assistant turn with explicit status, evidence, and remediation details."""
+    status_label, status_renderer = STATUS_PRESENTATION[response.status]
+    status_body = f"**{status_label}**"
+    if response.message and not (
+        response.status == "awaiting_approval" and response.proposal is not None
+    ):
+        status_body += f"\n\n{response.message}"
+    status_renderer(status_body)
+
+    if is_mock:
+        st.caption("Chế độ giả lập: quyết định chỉ thay đổi dữ liệu mô phỏng, không sửa cluster.")
+
+    render_ai_badges(response.ai_context, response.usage, is_mock=is_mock)
+
+    if response.proposal:
+        if response.proposal.target_pod:
+            st.markdown(f"**Pod đang điều tra:** `{response.proposal.target_pod}`")
+        st.markdown("#### Chẩn đoán")
+        st.write(response.proposal.root_cause)
+        st.markdown("#### Đề xuất sửa")
+        st.write(response.proposal.fix_summary)
+        if response.proposal.action_preview:
+            st.code(response.proposal.action_preview, language="text")
 
     if response.steps:
-        with st.expander(f"Agent đã chạy {len(response.steps)} bước", expanded=False):
+        with st.expander(
+            f"Bằng chứng điều tra · {len(response.steps)} bước",
+            expanded=response.status == "awaiting_approval",
+        ):
             for idx, step in enumerate(response.steps, start=1):
                 meta_parts = [f"`{step.node}`"]
                 if step.tool_name:
@@ -271,15 +334,3 @@ def render_assistant_message(response: AgentResponse) -> None:
                 st.markdown("**Nguồn RAG (Qdrant):**")
                 for src in response.ai_context.rag_sources:
                     st.markdown(f"- `{src}`")
-
-    if response.message:
-        st.markdown(f"**{response.message}**" if response.proposal else response.message)
-
-    if response.proposal:
-        body = (
-            f"**Nguyên nhân:** {response.proposal.root_cause}\n\n"
-            f"**Đề xuất:** {response.proposal.fix_summary}"
-        )
-        if response.proposal.action_preview:
-            body += f"\n\n`{response.proposal.action_preview}`"
-        st.info(body)
