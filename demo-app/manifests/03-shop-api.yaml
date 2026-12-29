@@ -18,6 +18,9 @@ spec:
       labels:
         app: shop-api
         app.kubernetes.io/part-of: coffee-shop
+      annotations:
+        prometheus.io/scrape: "true"     # Prometheus (infra/monitoring) scrape /metrics ở cổng này
+        prometheus.io/port: "8000"
     spec:
       terminationGracePeriodSeconds: 1
       containers:

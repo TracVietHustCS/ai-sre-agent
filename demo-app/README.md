@@ -56,6 +56,8 @@ nohup bash demo-app/open.sh >/tmp/shop-web.log 2>&1 &
 ```
 Mở trình duyệt tại `http://localhost:8080` (đặt cạnh `http://localhost:8501`).
 
+Tuỳ chọn, cho các ca 7–10 và detector: `bash infra/monitoring/up.sh` (Prometheus `:30090`, Grafana `:30300`) rồi `python3 demo-app/loadgen.py` để có traffic nền.
+
 ### Bước 2: Kịch bản 6 ca lỗi (`bash demo-app/break.sh <tên>`)
 
 | Ca | Lệnh | Trên web `:8080` | Hành động kỳ vọng của Agent |
@@ -66,6 +68,19 @@ Mở trình duyệt tại `http://localhost:8080` (đặt cạnh `http://localho
 | **#4 `oom-report`** | `bash demo-app/break.sh oom-report` | Web xanh — bấm **"Tạo báo cáo"** bị `OOMKilled` | Tăng memory limit cho `shop-api` |
 | **#5 `wrong-redis`** | `bash demo-app/break.sh wrong-redis` | Banner đỏ báo lỗi Redis; đặt đơn lỗi | Sửa `REDIS_HOST` về `redis` |
 | **#6 `payment-down`** *(demo chính)* | `bash demo-app/break.sh payment-down` | Web xanh — bấm **"Đặt 1 ly"** báo `payment unavailable` | Báo `Escalated` (lỗi ngoài cluster) |
+
+### Bước 2b: 4 ca chỉ thấy qua metric (cần `infra/monitoring` + `loadgen`)
+
+Pod vẫn `Running`, nút Heal không hiện. Đây là các ca cho anomaly detector tự mở ca (xem `docs/detector-guide.md`). Trước khi chạy: `bash infra/monitoring/up.sh` và `python3 demo-app/loadgen.py` (khách giả, để metric có nền bình thường).
+
+| Ca | Lệnh | Trên Grafana | Hành động kỳ vọng của Agent |
+| :--- | :--- | :--- | :--- |
+| **#7 `slow-release`** | `bash demo-app/break.sh slow-release` | `p95` từ `0.05s` lên `~2s`, có deploy mới | `rollout_undo` |
+| **#8 `redis-stuck`** | `bash demo-app/break.sh redis-stuck` | `p95 ~2s`, error tăng, `redis_up=0`, không có deploy | `rollout_restart redis`, không rollback |
+| **#9 `traffic-spike`** | `bash demo-app/break.sh traffic-spike` | request rate ×10, `p95` tăng | `escalate` |
+| **#10 `memory-leak`** | `bash demo-app/break.sh memory-leak` | memory tăng đều 20 MB/phút | `rollout_undo` trước khi OOMKilled |
+
+`shop-api` xuất metric Prometheus ở `/metrics` (tự đếm bằng stdlib): số request theo path/status, histogram thời gian phản hồi, `shop_redis_up`, `shop_info{version}`.
 
 ### Bước 3: Reset giữa các ca & Dọn dẹp cuối buổi
 ```bash
