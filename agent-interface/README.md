@@ -1,8 +1,8 @@
 # AI SRE Agent — Dashboard Interface (`agent-interface`)
 
-Giao diện Streamlit cho **AI SRE Agent for Kubernetes**, hỗ trợ theo dõi trạng thái pod, tạo ca lỗi demo, chat với agent, hiển thị thông số AI (**Issue Classifier**, **ML Router**, **Critic**, **RAG**, **Token & Cost**), và quy trình duyệt **Human-in-the-loop**.
+Giao diện Streamlit cho **AI SRE Agent for Kubernetes**. Dashboard hỗ trợ mock mode, gửi yêu cầu điều tra đến FastAPI backend, hiển thị các bước/bằng chứng backend trả về và gửi quyết định duyệt, từ chối hoặc góp ý.
 
-## Chạy cục bộ (Chế độ giả lập — không cần backend/kind)
+## Chạy cục bộ (Mock mode — không cần backend/Kubernetes)
 
 ```bash
 cd agent-interface
@@ -13,73 +13,38 @@ pip install -r requirements.txt
 DASHBOARD_MOCK=1 streamlit run app.py
 ```
 
-Mở http://localhost:8501.
+Mở http://localhost:8501. Danh sách Pod, tạo/dọn ca lỗi và quyết định trong mock mode đều dùng dữ liệu mô phỏng trong bộ nhớ. **Mô phỏng duyệt** chỉ cập nhật trạng thái giả lập; nó không áp dụng remediation lên Kubernetes.
 
-## Chạy kết nối với Kubernetes thật (`kind` / `k3s`) và `agent-backend`
+## Kết nối FastAPI (không cần dashboard truy cập Kubernetes)
 
-Khi `DASHBOARD_MOCK=0`, bảng Pod (liệt kê, tạo lỗi demo theo `agent-backend/scripts/demo-faults.yaml`, dọn dẹp theo label `created-by=sre-dashboard`) đọc/ghi **trực tiếp qua `kubeconfig` (`~/.kube/config`)**, còn phần Chat gọi FastAPI `agent-backend`:
-
-```bash
-DASHBOARD_MOCK=0 AGENT_BACKEND_URL=http://127.0.0.1:8000 streamlit run app.py
-```
-
-Hoặc dùng qua Docker (port `8501` để khớp với `infra/docker-compose.yml`):
+Chạy backend theo hướng dẫn của `agent-backend`, sau đó chạy dashboard ở chế độ API-only:
 
 ```bash
-docker build -t ai-sre-interface .
-docker run -p 8501:8501 -e DASHBOARD_MOCK=1 ai-sre-interface
+DASHBOARD_MOCK=0 DASHBOARD_USE_KUBE=0 AGENT_BACKEND_URL=http://127.0.0.1:8000 streamlit run app.py
 ```
 
-## Hợp đồng API với `agent-backend` (FastAPI)
+Trong chế độ này, nhập namespace thủ công rồi chat với agent. Backend hiện không cung cấp API liệt kê namespace/Pod, tạo kịch bản lỗi hoặc dọn dẹp; các chức năng đó không được giả lập trong live mode. Kết quả điều tra, proposal, trạng thái và các bước hiển thị chỉ lấy từ phản hồi thật của backend.
 
-Khi `DASHBOARD_MOCK=0`, `client.py` gọi các endpoint sau:
+**Lưu ý an toàn:** nếu backend có quyền truy cập cluster, nút duyệt gửi quyết định thật. Backend chỉ áp dụng thay đổi sau khi người dùng duyệt và đi qua guards, nhưng thao tác có thể sửa cluster. Chỉ thử quy trình duyệt với cluster mô phỏng/loại bỏ được.
 
-| Method | Endpoint | Request | Response chính |
+## Chế độ dashboard đọc/ghi Kubernetes trực tiếp
+
+Khi `DASHBOARD_MOCK=0` và `DASHBOARD_USE_KUBE=1` (mặc định), bảng Pod, tạo lỗi demo và dọn dẹp dùng `kubeconfig` trực tiếp. Những thao tác này có thể thay đổi cluster; không dùng với cluster thật khi chỉ đang kiểm thử giao diện.
+
+## API FastAPI hiện có
+
+`LiveBackendClient` chỉ gọi các endpoint đã có trong `agent-backend`:
+
+| Method | Endpoint | Request | Ý nghĩa |
 |---|---|---|---|
-| `GET` | `/api/namespaces` | — | `{"namespaces": ["demo", "default"]}` |
-| `GET` | `/api/scenarios` | — | `{"scenarios": [{"key", "label", "category", "description"}]}` |
-| `GET` | `/api/pods?namespace=demo` | query `namespace` | `{"pods": [{"name", "namespace", "status", "health", "ready", "restarts", "age"}]}` |
-| `POST` | `/api/inject` | `{"namespace", "scenario"}` | `{"pod": {...}}` |
-| `POST` | `/api/cleanup` | `{"namespace"}` | `{"removed": 2}` |
-| `POST` | `/api/query` | `{"thread_id", "query", "namespace"}` | `AgentResponse` (xem bên dưới) |
-| `POST` | `/api/decision` | `{"thread_id", "decision": "approve"\|"reject"\|"feedback", "feedback": "..."}` | `AgentResponse` |
+| `GET` | `/healthz` | — | Kiểm tra backend |
+| `POST` | `/api/query` | `{"thread_id", "query", "namespace"}` | Chạy điều tra mới đến khi cần duyệt hoặc kết thúc |
+| `POST` | `/api/decision` | `{"thread_id", "decision", "feedback"}` | Tiếp tục ca đang chờ: `approve`, `reject` hoặc `feedback` |
 
-### Schema `AgentResponse`
+Phản hồi AgentResponse có status `awaiting_approval`, `completed`, `rejected`, `escalated` hoặc `error`. Các bước bao gồm ReAct tool calls và observations khi backend trả về. Proposal chỉ có mặt khi backend đang chờ duyệt; trạng thái hoàn tất phản ánh kết quả thực tế của backend, không phải giả định từ giao diện.
 
-```json
-{
-  "thread_id": "u1-c8beea38",
-  "status": "awaiting_approval",
-  "message": "Đề xuất sửa, đang chờ duyệt:",
-  "steps": [
-    {
-      "node": "route",
-      "title": "Route: Issue Classifier + ML Router",
-      "detail": "...",
-      "tool_name": "classify_issue",
-      "duration_ms": 38
-    }
-  ],
-  "proposal": {
-    "root_cause": "Container bị kill vì vượt memory limit 48Mi...",
-    "fix_summary": "Tăng memory limit của Deployment lên 256Mi.",
-    "action_preview": "patch_deployment_resources(...)",
-    "target_pod": "auth-438c-w5gxn-1cvrf"
-  },
-  "ai_context": {
-    "classifier_label": "OOM_KILLED",
-    "classifier_confidence": 0.94,
-    "router_tier": "cheap → strong",
-    "router_score": 0.91,
-    "critic_status": "approved",
-    "critic_note": "...",
-    "rag_sources": ["runbooks/oom-killed-remediation.md"]
-  },
-  "usage": {
-    "prompt_tokens": 1420,
-    "completion_tokens": 410,
-    "total_tokens": 1830,
-    "cost_usd": 0.0014
-  }
-}
-```
+### Thành phần AI hiện có và giới hạn
+
+- ReAct dùng các công cụ đọc để điều tra; thao tác ghi là luồng riêng, có approval và guards.
+- Classifier và ML router chưa được bật; backend chọn model tier qua cấu hình mặc định.
+- Critic và RAG chưa được triển khai. Giao diện đánh dấu các kết quả này là không khả dụng, không tự tạo quyết định critic hay nguồn RAG.

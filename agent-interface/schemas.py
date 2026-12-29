@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 PodHealth = Literal["running", "pending", "error"]
 DecisionAction = Literal["approve", "reject", "feedback"]
+AgentStatus = Literal["awaiting_approval", "completed", "rejected", "escalated", "error"]
 
 
 @dataclass
@@ -74,7 +75,7 @@ class UsageStats:
 @dataclass
 class AgentResponse:
     thread_id: str
-    status: Literal["awaiting_approval", "completed", "rejected", "error"]
+    status: AgentStatus
     message: str
     steps: list[AgentStep] = field(default_factory=list)
     proposal: Proposal | None = None
@@ -83,6 +84,10 @@ class AgentResponse:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AgentResponse:
+        status = data.get("status")
+        if status not in {"awaiting_approval", "completed", "rejected", "escalated", "error"}:
+            raise ValueError(f"Unsupported agent response status: {status!r}")
+
         steps = [
             AgentStep(
                 node=s.get("node", "agent"),
@@ -123,7 +128,7 @@ class AgentResponse:
         )
         return cls(
             thread_id=data.get("thread_id", ""),
-            status=data.get("status", "completed"),
+            status=status,
             message=data.get("message", ""),
             steps=steps,
             proposal=proposal,
