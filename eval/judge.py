@@ -11,6 +11,8 @@ def _extract_agent_text(response: dict[str, Any]) -> str:
     """Extract diagnosis text from AgentResponse (message + steps)."""
     parts = [response.get("message", "")]
     for st in response.get("steps") or []:
+        if st.get("node") == "route":
+            continue  # A classifier prediction is not the agent's final diagnosis.
         parts.append(f"{st.get('title', '')} {st.get('detail', '')}")
     return "\n".join(parts)
 

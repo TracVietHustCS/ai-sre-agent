@@ -118,3 +118,31 @@ def test_bad_request_is_rejected_by_schema(api, fake):
 
 def test_healthz(api):
     assert api.get("/healthz").json() == {"ok": True}
+
+
+def test_api_real_ml_result_selects_llm_tier(api, fake, monkeypatch):
+    from unittest.mock import MagicMock
+    from app.agent import react
+
+    monkeypatch.setenv("ML_ROUTING_ENABLED", "1")
+    monkeypatch.setenv("ML_ROUTER_MODE", "rule")
+    monkeypatch.delenv("ML_MODEL_DIRECTORY", raising=False)
+    monkeypatch.delenv("ML_ROUTER_ROOT", raising=False)
+    model = MagicMock(side_effect=react.get_model)
+    monkeypatch.setattr(react, "get_model", model)
+    fake.structured["Diagnosis"] = [diagnosis("HEALTHY")]
+    response = api.post("/api/query", json={
+        "thread_id": "real-ml", "namespace": "demo", "query": "Investigate svc-02",
+        "target_deployment": "svc-02",
+        "incident_text": 'Events:\n  Warning Failed Failed to pull image "nginx:bad": manifest unknown',
+    })
+    assert response.status_code == 200
+    ctx = response.json()["ai_context"]
+    assert ctx["routing_method"] == "evidence_risk_heuristic_v1"
+    assert ctx["classifier_label"]
+    model.assert_called_once_with(ctx["router_tier"])
+
+
+def test_api_limits_incident_text(api):
+    response = api.post("/api/query", json={"thread_id": "too-long", "query": "investigate", "incident_text": "x" * 24001})
+    assert response.status_code == 422

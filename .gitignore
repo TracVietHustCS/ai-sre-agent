@@ -2,6 +2,10 @@
 .venv
 *.pkl
 data/
+# Generated evaluation and prediction outputs
+*.csv
 results/
+predictions/
+prediction_results/
 __pycache__/
 node_modules/

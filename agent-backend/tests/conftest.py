@@ -128,4 +128,5 @@ def fake(monkeypatch):
     f.core.list_namespaced_pod.return_value = k.V1PodList(items=[])
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("DEFAULT_TIER", "cheap")
+    monkeypatch.setenv("ML_ROUTING_ENABLED", "0")
     return f

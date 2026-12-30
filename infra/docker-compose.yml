@@ -58,8 +58,14 @@ services:
       KUBECONFIG: /root/.kube/config
       AGENT_WRITE_NAMESPACES: demo
       DEFAULT_TIER: strong
+      ML_ROUTING_ENABLED: ${ML_ROUTING_ENABLED:-1}
+      ML_ROUTER_MODE: ${ML_ROUTER_MODE:-rule}
+      ML_ROUTER_ROOT: /opt/ml/router
+      ML_CLASSIFIER_ROOT: /opt/ml/classifier
     volumes:
       - ${HOME}/.kube/config:/root/.kube/config:ro
+      - ../ml_models/router:/opt/ml/router:ro
+      - ../ml_models/classifier:/opt/ml/classifier:ro
     depends_on:
       - postgres
       - litellm

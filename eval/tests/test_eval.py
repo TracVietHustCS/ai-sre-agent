@@ -47,6 +47,14 @@ def test_judge_offline_matches_agent_category_and_keywords():
     assert bad == 0
 
 
+def test_router_prediction_does_not_count_as_correct_diagnosis():
+    response = {"message": "Unable to diagnose", "steps": [
+        {"node": "route", "title": "Route", "detail": "label=IMAGE_NOT_FOUND"}
+    ]}
+    correct, _ = judge_diagnosis(response, {"category": "IMAGE_NOT_FOUND"}, no_judge=True)
+    assert correct == 0
+
+
 def test_summarize_csvs_computes_averages(tmp_path: Path):
     csv_file = tmp_path / "raw.csv"
     with csv_file.open("w", encoding="utf-8", newline="") as fh:

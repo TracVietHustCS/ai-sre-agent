@@ -33,6 +33,13 @@ CSV_FIELDS = [
     "latency_s",
     "n_events",
     "n_warning",
+    "classifier_label",
+    "classifier_confidence",
+    "risk_score",
+    "model_strong_probability",
+    "router_tier",
+    "routing_method",
+    "routing_reason",
 ]
 
 
@@ -86,7 +93,8 @@ def _run_live(
     try:
         cleanup(namespace)
         apply_manifest(sc_dir / "break.yaml")
-        wait_until_broken(namespace, target, expected.get("expected_failure_signals", []))
+        if not wait_until_broken(namespace, target, expected.get("expected_failure_signals", [])):
+            raise RuntimeError("Scenario did not reach expected failure state")
         ev = capture_evidence(namespace, target)
         n_events, n_warning = ev["n_events"], ev["n_warning"]
 
@@ -97,10 +105,12 @@ def _run_live(
                     "thread_id": thread_id,
                     "query": f"Pod for deployment {target} in namespace {namespace} is unhealthy. Investigate and fix it.",
                     "namespace": namespace,
+                    "target_deployment": target,
                 },
             )
             r.raise_for_status()
             resp = r.json()
+            routing = dict(resp.get("ai_context") or {})
             all_steps = list(resp.get("steps") or [])
             usage = dict(resp.get("usage") or {})
 
@@ -137,6 +147,10 @@ def _run_live(
             "latency_s": round(time.monotonic() - t0, 2),
             "n_events": n_events,
             "n_warning": n_warning,
+            **{key: routing.get(key) for key in (
+                "classifier_label", "classifier_confidence", "risk_score", "model_strong_probability",
+                "router_tier", "routing_method", "routing_reason",
+            )},
         }
     except Exception:
         return {

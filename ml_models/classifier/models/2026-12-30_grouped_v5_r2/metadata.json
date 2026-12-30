@@ -1,0 +1,77 @@
+{
+  "config": {
+    "decision": "D-012",
+    "inputs_sha256": {
+      "data\\raw\\k8s_grouped_v5.jsonl": "76af5620a3082100a6d26d02244133e45f90b4d020f6328b94fb905435a45999",
+      "data\\raw\\split.csv": "72407f31a5ca92d4d3f37d3ef0e01ea4d677b2dd5f3570968234eeddc47a4fe8",
+      "data\\raw\\GUIDE.md": "774f58c33ec27384205e10b4cdeddc3f8eea0bf51477f4c1a2db2565da216587"
+    },
+    "split": "provided cv5_dev; custom grouped stratification per GUIDE; no resplit",
+    "groups": 360,
+    "python": "3.12.10",
+    "sklearn": "1.10.0",
+    "hyperparameters": "fixed existing D-008; no search",
+    "pipeline": {
+      "normalize": {
+        "accept_sparse": false,
+        "check_inverse": true,
+        "feature_names_out": null,
+        "func": "src.preprocessing.normalize_texts",
+        "inv_kw_args": null,
+        "inverse_func": null,
+        "kw_args": null,
+        "validate": false
+      },
+      "tfidf": {
+        "analyzer": "word",
+        "binary": false,
+        "decode_error": "strict",
+        "dtype": "numpy.float64",
+        "encoding": "utf-8",
+        "input": "content",
+        "lowercase": true,
+        "max_df": 1.0,
+        "max_features": null,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "norm": "l2",
+        "preprocessor": null,
+        "smooth_idf": true,
+        "stop_words": null,
+        "strip_accents": null,
+        "sublinear_tf": false,
+        "token_pattern": "(?u)\\b\\w\\w+\\b",
+        "tokenizer": null,
+        "use_idf": true,
+        "vocabulary": null
+      },
+      "classifier": {
+        "C": "deprecated",
+        "alpha": 1.0,
+        "class_weight": "balanced",
+        "dual": "deprecated",
+        "fit_intercept": true,
+        "intercept_scaling": "deprecated",
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "random_state": 0,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      }
+    },
+    "code_sha256": {
+      "train_v5.py": "dbbed6340463d5bb5081c4d5fc8625cfa61e5f23642a6602da23268b6532dfd2",
+      "train.py": "2feb55f00c0c6de7ec7db1c959903fb12d9df0959f33ccb7121aa36389bcb491",
+      "preprocessing.py": "fa54574cc28fca5435bdf9bda90f3d3ef438255b401358ed1c26a07bc6365085"
+    },
+    "limitation": "Internal test may have been used in historical V4 training; cross-source semantic duplicates not ruled out."
+  },
+  "results": "E:\\SRE_AI_training\\01_issue_classifier\\results\\2026-12-30_grouped_v5_r2",
+  "model_sha256": "9a62fad596e436fe74c16f76159f9120a50437bb9c056b65909de89f622525d7",
+  "train_samples": 1653
+}

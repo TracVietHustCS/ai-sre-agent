@@ -44,6 +44,11 @@ class AIContext:
     classifier_confidence: float | None = None
     router_tier: str | None = None  # "cheap" | "strong" | "cheap → strong"
     router_score: float | None = None
+    confidence_margin: float | None = None
+    risk_score: float | None = None
+    model_strong_probability: float | None = None
+    routing_method: str | None = None
+    routing_reason: str | None = None
     critic_status: str | None = None  # "approved" | "revised" | None
     critic_note: str | None = None
     rag_sources: list[str] = field(default_factory=list)
@@ -106,6 +111,11 @@ class AgentResponse:
         )
         ctx_raw = data.get("ai_context") or {}
         ai_context = AIContext(
+            confidence_margin=ctx_raw.get("confidence_margin"),
+            risk_score=ctx_raw.get("risk_score"),
+            model_strong_probability=ctx_raw.get("model_strong_probability"),
+            routing_method=ctx_raw.get("routing_method"),
+            routing_reason=ctx_raw.get("routing_reason"),
             classifier_label=ctx_raw.get("classifier_label"),
             classifier_confidence=ctx_raw.get("classifier_confidence"),
             router_tier=ctx_raw.get("router_tier"),

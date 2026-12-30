@@ -85,11 +85,18 @@ class AgentState(TypedDict, total=False):
     # ---- đầu vào (main.py ghi)
     query: str
     namespace: str
+    target_deployment: Optional[str]
+    incident_text: str
     # ---- route
     classifier_label: Optional[str]
     classifier_confidence: Optional[float]
     router_tier: str                       # "cheap" | "strong"
     router_score: Optional[float]
+    confidence_margin: Optional[float]
+    risk_score: Optional[float]
+    model_strong_probability: Optional[float]
+    routing_method: Optional[str]
+    routing_reason: Optional[str]
     # ---- diagnose
     transcript: list[str]                  # bằng chứng dạng text (tool call + kết quả)
     diagnosis: Optional[dict]              # Diagnosis.model_dump()
@@ -116,10 +123,13 @@ class AgentState(TypedDict, total=False):
     usage_log: Annotated[list[dict[str, Any]], operator.add]
 
 
-def fresh_case(query: str, namespace: str) -> dict:
+def fresh_case(query: str, namespace: str, target_deployment: Optional[str] = None, incident_text: str = "") -> dict:
     """Giá trị đầu vào cho một ca mới: đặt lại mọi trường của ca trước trên cùng thread."""
     return {
         "query": query, "namespace": namespace,
+        "target_deployment": target_deployment, "incident_text": incident_text,
+        "confidence_margin": None, "risk_score": None, "model_strong_probability": None,
+        "routing_method": None, "routing_reason": None,
         "classifier_label": None, "classifier_confidence": None, "router_tier": "strong", "router_score": None,
         "transcript": [], "diagnosis": None, "proposal": None, "preview": None, "propose_tries": 0,
         "decision": None, "feedback": None, "apply_ok": False, "last_write": None, "applied_at": None,

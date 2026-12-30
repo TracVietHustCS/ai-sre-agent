@@ -42,6 +42,11 @@ def _ai_context(values: dict) -> dict:
         "classifier_confidence": values.get("classifier_confidence"),
         "router_tier": _router_tier(values),
         "router_score": values.get("router_score"),
+        "confidence_margin": values.get("confidence_margin"),
+        "risk_score": values.get("risk_score"),
+        "model_strong_probability": values.get("model_strong_probability"),
+        "routing_method": values.get("routing_method"),
+        "routing_reason": values.get("routing_reason"),
         "critic_status": None,          # mốc 2
         "critic_note": None,
         "rag_sources": [],              # mốc 2

@@ -33,6 +33,8 @@ class QueryRequest(BaseModel):
     thread_id: str = Field(min_length=1)
     query: str = Field(min_length=1)
     namespace: str = "demo"
+    target_deployment: Optional[str] = Field(default=None, min_length=1, max_length=253, pattern=r"^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$")
+    incident_text: str = Field(default="", max_length=24000)
 
 
 class DecisionRequest(BaseModel):
@@ -100,7 +102,7 @@ def query(req: QueryRequest) -> dict:
                 [],
                 note="Đang có một đề xuất chờ duyệt. Hãy Duyệt, Từ chối hoặc gửi góp ý trước.",
             )
-        return _run(req.thread_id, fresh_case(req.query, req.namespace))
+        return _run(req.thread_id, fresh_case(req.query, req.namespace, req.target_deployment, req.incident_text))
 
 
 @app.post("/api/decision")

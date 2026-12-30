@@ -3,11 +3,13 @@
 This directory contains the trained Issue Classifier and Evidence Risk Router, their supporting Python source, tests, and model artifacts. Each model has a separate README with a file-by-file guide and inference example.
 
 ```text
-ml_handoff/
+ml_models/
 ├── classifier/
 │   ├── src/
 │   ├── tests/
-│   └── models/2026-12-23_sgkf_baseline/
+│   └── models/
+│       ├── 2026-12-23_sgkf_baseline/   (preserved older classifier)
+│       └── 2026-12-30_grouped_v5_r2/  (current classifier)
 └── router/
     ├── src/
     ├── tests/
