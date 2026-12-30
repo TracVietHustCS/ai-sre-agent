@@ -13,7 +13,6 @@ ml_models/
 │   ├── src/
 │   ├── tests/
 │   └── models/
-│       ├── 2026-12-23_sgkf_baseline/   (preserved older classifier)
 │       └── 2026-12-30_grouped_v5_r2/  (current classifier)
 └── router/
     ├── src/

@@ -2,7 +2,7 @@
 
 ## What this model does
 
-It accepts one non-empty Kubernetes incident text and returns a root-cause category with its predicted probability. The current handoff artifact is the D-012 V5 TF-IDF plus Logistic Regression pipeline, refit on 1,653 development records. Probabilities are not calibrated confidence guarantees. The older D-008 artifact remains available in its original versioned directory.
+It accepts one non-empty Kubernetes incident text and returns a root-cause category with its predicted probability. The current handoff artifact is the D-012 V5 TF-IDF plus Logistic Regression pipeline, refit on 1,653 development records. Probabilities are not calibrated confidence guarantees.
 
 ## File guide
 
@@ -23,7 +23,6 @@ Model files:
 - `models/2026-12-30_grouped_v5_r2/classifier.joblib`: current trained inference pipeline; required.
 - `models/2026-12-30_grouped_v5_r2/metadata.json`: V5 model and training provenance; useful for audit, not loaded by the inference snippet. Paths inside it refer to the research workspace.
 - `models/2026-12-30_grouped_v5_r2/requirements.txt`: package versions compatible with this artifact.
-- `models/2026-12-23_sgkf_baseline/`: preserved earlier D-008 artifact and notes.
 
 Tests explain and check individual behavior; they are not imported at runtime:
 
