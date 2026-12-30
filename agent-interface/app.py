@@ -26,6 +26,7 @@ from components import (
     render_assistant_message,
     render_kpi_cards,
     render_pod_table,
+    render_streaming_assistant,
 )
 from mock_backend import MockBackend
 from schemas import AgentResponse, PodInfo, UsageStats
@@ -67,55 +68,63 @@ def _init_state() -> None:
     if "refresh_interval" not in st.session_state:
         st.session_state.refresh_interval = 3
 
+    if "pending_action" not in st.session_state:
+        st.session_state.pending_action = None
+
 
 def _reset_chat() -> None:
     st.session_state.thread_id = _new_thread_id()
     st.session_state.messages = []
     st.session_state.awaiting_approval = False
     st.session_state.session_usage = UsageStats()
+    st.session_state.pending_action = None
 
 
-def _submit_query(client: BackendClient, prompt: str, namespace: str) -> None:
+def _queue_query(prompt: str, namespace: str) -> None:
     st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.spinner("Agent đang điều tra cluster..."):
-        try:
-            resp: AgentResponse = client.query(
-                thread_id=st.session_state.thread_id,
-                prompt=prompt,
-                namespace=namespace,
-            )
-        except Exception as exc:
-            resp = AgentResponse(
-                thread_id=st.session_state.thread_id,
-                status="error",
-                message=f"Lỗi kết nối backend: {exc}",
-            )
-    st.session_state.messages.append({"role": "assistant", "response": resp})
-    st.session_state.awaiting_approval = resp.status == "awaiting_approval"
-    st.session_state.session_usage.add(resp.usage)
+    st.session_state.pending_action = {
+        "type": "query",
+        "prompt": prompt,
+        "namespace": namespace,
+    }
 
 
-def _submit_decision(
-    client: BackendClient,
-    action: str,
-    feedback: str | None = None,
-) -> None:
+def _queue_decision(action: str, feedback: str | None = None) -> None:
     if action == "feedback" and feedback:
         st.session_state.messages.append({"role": "user", "content": feedback})
+    st.session_state.pending_action = {
+        "type": "decision",
+        "action": action,
+        "feedback": feedback,
+    }
 
-    with st.spinner("Agent đang xử lý quyết định..."):
-        try:
-            resp: AgentResponse = client.decide(
-                thread_id=st.session_state.thread_id,
-                action=action,  # type: ignore[arg-type]
-                feedback=feedback,
-            )
-        except Exception as exc:
-            resp = AgentResponse(
-                thread_id=st.session_state.thread_id,
-                status="error",
-                message=f"Lỗi gửi quyết định tới backend: {exc}",
-            )
+
+def _run_pending_stream(client: BackendClient, pending: dict) -> None:
+    if pending["type"] == "query":
+        label = "Agent đang điều tra cluster..."
+        events = client.query_stream(
+            thread_id=st.session_state.thread_id,
+            prompt=pending["prompt"],
+            namespace=pending["namespace"],
+        )
+    else:
+        label = "Agent đang xử lý quyết định..."
+        events = client.decide_stream(
+            thread_id=st.session_state.thread_id,
+            action=pending["action"],
+            feedback=pending.get("feedback"),
+        )
+
+    try:
+        resp = render_streaming_assistant(events, label=label)
+    except Exception as exc:
+        resp = AgentResponse(
+            thread_id=st.session_state.thread_id,
+            status="error",
+            message=f"Lỗi kết nối backend: {exc}",
+        )
+        render_assistant_message(resp)
+
     st.session_state.messages.append({"role": "assistant", "response": resp})
     st.session_state.awaiting_approval = resp.status == "awaiting_approval"
     st.session_state.session_usage.add(resp.usage)
@@ -225,7 +234,7 @@ def render_cluster_panel(client: BackendClient, namespace: str, refresh_sec: int
 
         if heal_target is not None:
             prompt = _build_heal_prompt(heal_target)
-            _submit_query(client, prompt, namespace)
+            _queue_query(prompt, namespace)
             st.rerun(scope="app")
 
     _pod_section()
@@ -234,9 +243,11 @@ def render_cluster_panel(client: BackendClient, namespace: str, refresh_sec: int
 def render_chat_panel(client: BackendClient, namespace: str) -> None:
     st.subheader("Chat với agent")
 
+    pending = st.session_state.pending_action
+
     chat_box = st.container(height=440, border=True)
     with chat_box:
-        if not st.session_state.messages:
+        if not st.session_state.messages and not pending:
             st.caption(
                 "Bấm nút **Heal** ở một pod lỗi bên trái, hoặc nhập yêu cầu bên dưới "
                 "(ví dụ: `fix the pending pod in namespace demo`)."
@@ -249,6 +260,12 @@ def render_chat_panel(client: BackendClient, namespace: str) -> None:
                 with st.chat_message("assistant"):
                     render_assistant_message(msg["response"])
 
+        if pending is not None:
+            st.session_state.pending_action = None
+            with st.chat_message("assistant"):
+                _run_pending_stream(client, pending)
+            st.rerun()
+
     if st.session_state.awaiting_approval:
         c_approve, c_reject = st.columns(2, gap="small")
         if c_approve.button(
@@ -256,11 +273,11 @@ def render_chat_panel(client: BackendClient, namespace: str) -> None:
             type="primary",
             use_container_width=True,
         ):
-            _submit_decision(client, "approve")
+            _queue_decision("approve")
             st.rerun()
 
         if c_reject.button("❌ Từ chối", use_container_width=True):
-            _submit_decision(client, "reject")
+            _queue_decision("reject")
             st.rerun()
 
         with st.form("feedback_form", clear_on_submit=True, border=False):
@@ -273,14 +290,14 @@ def render_chat_panel(client: BackendClient, namespace: str) -> None:
                 use_container_width=True,
             )
             if submitted and alt_instruction.strip():
-                _submit_decision(client, "feedback", feedback=alt_instruction.strip())
+                _queue_decision("feedback", feedback=alt_instruction.strip())
                 st.rerun()
     else:
         user_prompt = st.chat_input(
             f"Nhập yêu cầu cho namespace {namespace}..."
         )
         if user_prompt and user_prompt.strip():
-            _submit_query(client, user_prompt.strip(), namespace)
+            _queue_query(user_prompt.strip(), namespace)
             st.rerun()
 
 

@@ -19,9 +19,10 @@ import threading
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Iterator, Literal, Optional
 
 from fastapi import BackgroundTasks, FastAPI
+from fastapi.responses import StreamingResponse
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
@@ -167,6 +168,97 @@ def decision(req: DecisionRequest) -> dict:
                 error="không có đề xuất nào đang chờ duyệt trong cuộc hội thoại này",
             )
         return _run(req.thread_id, Command(resume={"decision": req.decision, "feedback": req.feedback}))
+
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _run_stream(thread_id: str, payload) -> Iterator[str]:
+    """Stream từng bước (node update) qua SSE rồi phát AgentResponse đầy đủ ở sự kiện done."""
+    with _lock(thread_id):
+        graph, cfg = app.state.graph, _config(thread_id)
+        before = graph.get_state(cfg).values
+        n_steps, n_usage = len(before.get("steps") or []), len(before.get("usage_log") or [])
+        error = None
+        try:
+            for chunk in graph.stream(payload, cfg, stream_mode="updates"):
+                if not isinstance(chunk, dict):
+                    continue
+                for update in chunk.values():
+                    if not isinstance(update, dict):
+                        continue
+                    for s in update.get("steps") or []:
+                        yield _sse("step", s)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("graph stream failed (thread %s)", thread_id)
+            error = f"{type(exc).__name__}: {str(exc)[:300]}"
+        snap = graph.get_state(cfg)
+        values = snap.values
+        resp = build_response(
+            thread_id,
+            values,
+            snap.interrupts,
+            (values.get("steps") or [])[n_steps:],
+            (values.get("usage_log") or [])[n_usage:],
+            error=error,
+        )
+        yield _sse("done", resp)
+
+
+_SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+
+@app.post("/api/query/stream")
+def query_stream(req: QueryRequest) -> StreamingResponse:
+    def _gen() -> Iterator[str]:
+        with _lock(req.thread_id):
+            snap = app.state.graph.get_state(_config(req.thread_id))
+            if snap.interrupts:
+                yield _sse(
+                    "done",
+                    build_response(
+                        req.thread_id,
+                        snap.values,
+                        snap.interrupts,
+                        [],
+                        [],
+                        note="Đang có một đề xuất chờ duyệt. Hãy Duyệt, Từ chối hoặc gửi góp ý trước.",
+                    ),
+                )
+                return
+        yield from _run_stream(
+            req.thread_id,
+            fresh_case(req.query, req.namespace, req.target_deployment, req.incident_text),
+        )
+
+    return StreamingResponse(_gen(), media_type="text/event-stream", headers=_SSE_HEADERS)
+
+
+@app.post("/api/decision/stream")
+def decision_stream(req: DecisionRequest) -> StreamingResponse:
+    def _gen() -> Iterator[str]:
+        with _lock(req.thread_id):
+            snap = app.state.graph.get_state(_config(req.thread_id))
+            if not snap.interrupts:
+                yield _sse(
+                    "done",
+                    build_response(
+                        req.thread_id,
+                        snap.values,
+                        [],
+                        [],
+                        [],
+                        error="không có đề xuất nào đang chờ duyệt trong cuộc hội thoại này",
+                    ),
+                )
+                return
+        yield from _run_stream(
+            req.thread_id,
+            Command(resume={"decision": req.decision, "feedback": req.feedback}),
+        )
+
+    return StreamingResponse(_gen(), media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
 @app.get("/healthz")

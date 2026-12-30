@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import html
+import re
+import time
+from typing import Any, Iterator
 
 import streamlit as st
 
-from schemas import AgentResponse, AIContext, PodInfo, UsageStats
+from schemas import AgentResponse, AgentStep, AIContext, PodInfo, UsageStats
 
 CUSTOM_CSS = """
 <style>
@@ -252,6 +255,88 @@ def render_ai_badges(ai_ctx: AIContext | None, usage: UsageStats | None) -> None
         )
 
 
+def _render_step_item(idx: int, step: AgentStep) -> None:
+    meta_parts = [f"`{step.node}`"]
+    if step.tool_name:
+        meta_parts.append(f"tool: `{step.tool_name}`")
+    if step.duration_ms is not None:
+        meta_parts.append(f"{step.duration_ms}ms")
+    st.markdown(f"**{idx}. {step.title}** ({' · '.join(meta_parts)})")
+    if step.detail:
+        st.caption(step.detail)
+
+
+def stream_text(text: str, delay_s: float = 0.015) -> Iterator[str]:
+    """Yield text word-by-word preserving whitespace/newlines for smooth LLM-like streaming."""
+    for token in re.findall(r"\S+\s*|\s+", text):
+        yield token
+        time.sleep(delay_s)
+
+
+def _format_proposal_body(response: AgentResponse) -> str:
+    assert response.proposal is not None
+    body = (
+        f"**Nguyên nhân:** {response.proposal.root_cause}\n\n"
+        f"**Đề xuất:** {response.proposal.fix_summary}"
+    )
+    if response.proposal.action_preview:
+        body += f"\n\n`{response.proposal.action_preview}`"
+    return body
+
+
+def render_streaming_assistant(
+    events: Iterator[tuple[str, Any]],
+    *,
+    label: str = "Agent đang điều tra cluster...",
+) -> AgentResponse:
+    """Render live SSE steps inside st.status, then stream final message word-by-word."""
+    final_resp: AgentResponse | None = None
+    step_count = 0
+
+    with st.status(label, expanded=True) as status:
+        for event_type, payload in events:
+            if event_type == "step":
+                step_count += 1
+                _render_step_item(step_count, payload)
+                status.update(label=f"Đang xử lý: {payload.title}...", state="running")
+            elif event_type == "done":
+                final_resp = payload
+
+        if final_resp is None:
+            final_resp = AgentResponse(
+                thread_id="",
+                status="error",
+                message="Kết nối stream kết thúc bất ngờ trước khi nhận phản hồi.",
+            )
+
+        total_steps = len(final_resp.steps) or step_count
+        if final_resp.steps and step_count == 0:
+            for idx, step in enumerate(final_resp.steps, start=1):
+                _render_step_item(idx, step)
+
+        done_label = (
+            f"Agent đã chạy {total_steps} bước"
+            if total_steps > 0
+            else "Đã nhận phản hồi từ agent"
+        )
+        status.update(
+            label=done_label,
+            state="error" if final_resp.status == "error" else "complete",
+            expanded=False,
+        )
+
+    render_ai_badges(final_resp.ai_context, final_resp.usage)
+
+    if final_resp.message:
+        msg_md = f"**{final_resp.message}**" if final_resp.proposal else final_resp.message
+        st.write_stream(stream_text(msg_md))
+
+    if final_resp.proposal:
+        st.info(_format_proposal_body(final_resp))
+
+    return final_resp
+
+
 def render_assistant_message(response: AgentResponse) -> None:
     """Render a single assistant turn with badges, steps expander, and proposal box."""
     render_ai_badges(response.ai_context, response.usage)
@@ -259,13 +344,7 @@ def render_assistant_message(response: AgentResponse) -> None:
     if response.steps:
         with st.expander(f"Agent đã chạy {len(response.steps)} bước", expanded=False):
             for idx, step in enumerate(response.steps, start=1):
-                meta_parts = [f"`{step.node}`"]
-                if step.tool_name:
-                    meta_parts.append(f"tool: `{step.tool_name}`")
-                if step.duration_ms is not None:
-                    meta_parts.append(f"{step.duration_ms}ms")
-                st.markdown(f"**{idx}. {step.title}** ({' · '.join(meta_parts)})")
-                st.caption(step.detail)
+                _render_step_item(idx, step)
 
             if response.ai_context and response.ai_context.rag_sources:
                 st.markdown("**Nguồn RAG (Qdrant):**")
@@ -276,10 +355,4 @@ def render_assistant_message(response: AgentResponse) -> None:
         st.markdown(f"**{response.message}**" if response.proposal else response.message)
 
     if response.proposal:
-        body = (
-            f"**Nguyên nhân:** {response.proposal.root_cause}\n\n"
-            f"**Đề xuất:** {response.proposal.fix_summary}"
-        )
-        if response.proposal.action_preview:
-            body += f"\n\n`{response.proposal.action_preview}`"
-        st.info(body)
+        st.info(_format_proposal_body(response))

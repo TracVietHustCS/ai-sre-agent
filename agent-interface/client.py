@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import os
-from typing import Protocol
+import time
+from typing import Any, Iterator, Protocol
 
 import httpx
 
 from mock_backend import SCENARIOS, MockBackend
-from schemas import AgentResponse, DecisionAction, PodInfo, ScenarioInfo
+from schemas import AgentResponse, AgentStep, DecisionAction, PodInfo, ScenarioInfo
 
 
 class BackendClient(Protocol):
@@ -27,6 +29,15 @@ class BackendClient(Protocol):
         action: DecisionAction,
         feedback: str | None = None,
     ) -> AgentResponse: ...
+    def query_stream(
+        self, thread_id: str, prompt: str, namespace: str
+    ) -> Iterator[tuple[str, Any]]: ...
+    def decide_stream(
+        self,
+        thread_id: str,
+        action: DecisionAction,
+        feedback: str | None = None,
+    ) -> Iterator[tuple[str, Any]]: ...
 
 
 class MockClientAdapter:
@@ -63,6 +74,27 @@ class MockClientAdapter:
         feedback: str | None = None,
     ) -> AgentResponse:
         return self._backend.decide(thread_id, action, feedback)
+
+    def query_stream(
+        self, thread_id: str, prompt: str, namespace: str
+    ) -> Iterator[tuple[str, Any]]:
+        resp = self._backend.query(thread_id, prompt, namespace)
+        for step in resp.steps:
+            time.sleep(0.25)
+            yield ("step", step)
+        yield ("done", resp)
+
+    def decide_stream(
+        self,
+        thread_id: str,
+        action: DecisionAction,
+        feedback: str | None = None,
+    ) -> Iterator[tuple[str, Any]]:
+        resp = self._backend.decide(thread_id, action, feedback)
+        for step in resp.steps:
+            time.sleep(0.25)
+            yield ("step", step)
+        yield ("done", resp)
 
 
 class LiveBackendClient:
@@ -231,6 +263,83 @@ class LiveBackendClient:
                 status="error",
                 message=f"Mất kết nối tới `agent-backend` tại `{self.base_url}`.",
             )
+
+    def _stream_post(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        thread_id: str,
+        fallback_fn,
+    ) -> Iterator[tuple[str, Any]]:
+        try:
+            with self._client() as client:
+                with client.stream("POST", path, json=payload) as resp:
+                    if resp.status_code in (404, 405):
+                        yield ("done", fallback_fn())
+                        return
+                    resp.raise_for_status()
+                    event_name = "message"
+                    data_lines: list[str] = []
+                    for line in resp.iter_lines():
+                        if line == "":
+                            if data_lines:
+                                raw = "\n".join(data_lines)
+                                data = json.loads(raw)
+                                if event_name == "step":
+                                    yield (
+                                        "step",
+                                        AgentStep(
+                                            node=data.get("node", "agent"),
+                                            title=data.get("title", ""),
+                                            detail=data.get("detail", ""),
+                                            tool_name=data.get("tool_name"),
+                                            duration_ms=data.get("duration_ms"),
+                                        ),
+                                    )
+                                elif event_name == "done":
+                                    yield ("done", AgentResponse.from_dict(data))
+                            event_name = "message"
+                            data_lines = []
+                        elif line.startswith("event:"):
+                            event_name = line[6:].strip()
+                        elif line.startswith("data:"):
+                            data_lines.append(line[5:].strip())
+        except httpx.ConnectError:
+            yield (
+                "done",
+                AgentResponse(
+                    thread_id=thread_id,
+                    status="error",
+                    message=(
+                        f"Chưa kết nối được tới `agent-backend` tại `{self.base_url}`.\n\n"
+                        "Bảng pod bên trái đang đọc **trực tiếp từ Kubernetes** bình thường; "
+                        "khi nào `agent-backend` (FastAPI) chạy ở cổng `8000` thì chat agent sẽ hoạt động."
+                    ),
+                ),
+            )
+
+    def query_stream(
+        self, thread_id: str, prompt: str, namespace: str
+    ) -> Iterator[tuple[str, Any]]:
+        yield from self._stream_post(
+            "/api/query/stream",
+            {"thread_id": thread_id, "query": prompt, "namespace": namespace},
+            thread_id,
+            lambda: self.query(thread_id, prompt, namespace),
+        )
+
+    def decide_stream(
+        self,
+        thread_id: str,
+        action: DecisionAction,
+        feedback: str | None = None,
+    ) -> Iterator[tuple[str, Any]]:
+        yield from self._stream_post(
+            "/api/decision/stream",
+            {"thread_id": thread_id, "decision": action, "feedback": feedback},
+            thread_id,
+            lambda: self.decide(thread_id, action, feedback),
+        )
 
 
 def is_mock_enabled() -> bool:

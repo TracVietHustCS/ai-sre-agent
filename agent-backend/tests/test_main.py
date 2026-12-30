@@ -177,3 +177,51 @@ def test_detector_alert_starts_one_agent_case(api, fake):
 def test_detector_alert_rejects_invalid_payload(api):
     response = api.post("/api/alerts", json={"namespace": "demo", "deployment": "shop-api"})
     assert response.status_code == 422
+
+
+def _parse_sse(text: str) -> list[tuple[str, dict]]:
+    import json
+
+    events: list[tuple[str, dict]] = []
+    event = "message"
+    data_lines: list[str] = []
+    for line in text.splitlines():
+        if line == "":
+            if data_lines:
+                events.append((event, json.loads("\n".join(data_lines))))
+            event = "message"
+            data_lines = []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].strip())
+    return events
+
+
+def test_query_and_decision_stream_emit_steps_then_done(api, fake):
+    fake.structured["Diagnosis"] = [diagnosis()]
+    fake.structured["Proposal"] = [proposal()]
+    r = api.post(
+        "/api/query/stream",
+        json={"thread_id": "s1", "query": "Pod bravo in namespace demo is unhealthy. Fix it.", "namespace": "demo"},
+    )
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    events = _parse_sse(r.text)
+    step_nodes = [data["node"] for ev, data in events if ev == "step"]
+    done_payloads = [data for ev, data in events if ev == "done"]
+    assert step_nodes == ["route", "diagnose", "propose"]
+    assert len(done_payloads) == 1
+    assert done_payloads[0]["status"] == "awaiting_approval"
+
+    r2 = api.post(
+        "/api/decision/stream",
+        json={"thread_id": "s1", "decision": "approve"},
+    )
+    assert r2.status_code == 200
+    events2 = _parse_sse(r2.text)
+    step_nodes2 = [data["node"] for ev, data in events2 if ev == "step"]
+    done2 = [data for ev, data in events2 if ev == "done"]
+    assert step_nodes2 == ["approval", "apply", "verify"]
+    assert len(done2) == 1
+    assert done2[0]["status"] == "completed"
