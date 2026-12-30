@@ -111,8 +111,9 @@ def predict_incident(text: str) -> dict:
                 raise ValueError("Router proxy hash mismatch")
             proxy = joblib.load(proxy_path)
             p = float(router.strong_probability(proxy, [values], manifest["feature_columns"])[0])
-            result.update(model_strong_probability=p,
-                          model_tier="strong" if p > router.RISK_THRESHOLD else "cheap",
+            result.update(policy_version="D-010", proxy_threshold=router.PROXY_THRESHOLD,
+                          model_strong_probability=p,
+                          model_tier="strong" if p > router.PROXY_THRESHOLD else "cheap",
                           routing_method="evidence_risk_ml_proxy")
         return result
     except Exception as exc:

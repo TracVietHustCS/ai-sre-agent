@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from src.evidence_router import evidence_routing, proxy_metrics
 
@@ -8,19 +9,19 @@ class EvidenceRouterTests(unittest.TestCase):
         sample = {'classifier_confidence': .35, 'confidence_margin': .2,
                   'has_explicit_error': True, 'n_error_patterns': 1}
         result = evidence_routing(sample)
-        self.assertAlmostEqual(result['evidence_score'], .7175)
-        self.assertAlmostEqual(result['risk_score'], .2825)
+        self.assertAlmostEqual(result['evidence_score'], .5766822675)
+        self.assertAlmostEqual(result['risk_score'], .4233177325)
         self.assertEqual(result['model_tier'], 'cheap')
         self.assertEqual(result['risk_routing_label'], 0)
 
     def test_strict_boundary(self):
-        base = {'classifier_confidence': .5, 'has_explicit_error': False, 'n_error_patterns': 0}
-        at_boundary = evidence_routing({**base, 'confidence_margin': .5})
-        above_boundary = evidence_routing({**base, 'confidence_margin': .4})
-        self.assertAlmostEqual(at_boundary['risk_score'], .8)
-        self.assertEqual(at_boundary['model_tier'], 'cheap')
-        self.assertGreater(above_boundary['risk_score'], .8)
-        self.assertEqual(above_boundary['model_tier'], 'strong')
+        base = {'classifier_confidence': .5, 'confidence_margin': .2, 'has_explicit_error': False, 'n_error_patterns': 0}
+        result = evidence_routing(base)
+        self.assertEqual(result['model_tier'], 'strong')
+        self.assertEqual(result['risk_score'], evidence_routing({**base, 'confidence_margin': 0})['risk_score'])
+        with patch('src.evidence_router.RISK_THRESHOLD', result['risk_score']):
+            self.assertEqual(evidence_routing(base)['model_tier'], 'cheap')
+            self.assertEqual(evidence_routing({**base, 'classifier_confidence': .49})['model_tier'], 'strong')
 
     def test_rejects_invalid_evidence(self):
         base = {'classifier_confidence': .5, 'confidence_margin': .2,

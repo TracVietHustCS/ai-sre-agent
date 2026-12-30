@@ -1,4 +1,4 @@
-"""Offline evidence-rule dataset and a model that imitates its weak labels.
+"""Offline evidence-rule dataset and a model that imitates the earlier D-010 weak labels.
 
 The rule is the authoritative policy. The fitted model is an optional proxy,
 not an estimate of observed Cheap-model success.
@@ -23,9 +23,12 @@ from src.train import digest, fit_checked, oof_classifier, write_json
 
 
 RUN_METHOD = 'evidence_risk_heuristic_v1'
-RISK_THRESHOLD = 0.8
-WEIGHTS = {'classifier_confidence': 0.25, 'confidence_margin': 0.15,
-           'explicit_error': 0.45, 'one_known_pattern': 0.15}
+# RUN_METHOD identifies the existing artifact manifest.
+POLICY_VERSION = 'D-011'
+RISK_THRESHOLD = 0.55062538
+PROXY_THRESHOLD = 0.8
+WEIGHTS = {'classifier_confidence': 0.65125805, 'confidence_margin': 0.0,
+           'explicit_error': 0.34874195, 'one_known_pattern': 0.0}
 
 
 def evidence_routing(features):
@@ -49,7 +52,7 @@ def evidence_routing(features):
                 + WEIGHTS['one_known_pattern'] * k)
     risk = 1.0 - evidence
     strong = int(risk > RISK_THRESHOLD)
-    return {'evidence_score': evidence, 'risk_score': risk, 'risk_routing_label': strong,
+    return {'policy_version': POLICY_VERSION, 'evidence_score': evidence, 'risk_score': risk, 'risk_routing_label': strong,
             'model_tier': 'strong' if strong else 'cheap', 'evidence_explicit_error': e,
             'known_error_pattern_score': k}
 
@@ -70,7 +73,7 @@ def proxy_metrics(rows, probabilities):
     p = np.asarray(probabilities, dtype=float)
     if len(y) != len(p) or not np.isfinite(p).all() or np.any((p < 0) | (p > 1)):
         raise ValueError('Invalid proxy predictions')
-    pred = (p > RISK_THRESHOLD).astype(int)
+    pred = (p > PROXY_THRESHOLD).astype(int)
     cheap_correct, false_strong, false_cheap, strong_correct = confusion_matrix(y, pred, labels=[0, 1]).ravel()
     return {'samples': len(y), 'rule_cheap': int(sum(y == 0)), 'rule_strong': int(sum(y == 1)),
             'model_cheap': int(sum(pred == 0)), 'model_strong': int(sum(pred == 1)),
@@ -135,7 +138,7 @@ def run(dataset, split_manifest, classifier_artifact, run_id):
     write_json(data / 'train.json', train)
     write_json(data / 'validation.json', valid)
     write_json(data / 'router_dataset.json', train + valid)
-    config = {'method': RUN_METHOD, 'threshold': RISK_THRESHOLD, 'boundary': 'risk_score > 0.8 -> strong; otherwise cheap',
+    config = {'method': RUN_METHOD, 'threshold': RISK_THRESHOLD, 'boundary': 'risk_score > 0.55062538 -> strong; otherwise cheap',
               'weights': WEIGHTS, 'E': 'int(has_explicit_error)', 'K': 'int(n_error_patterns == 1)',
               'target': 'risk_routing_label (1=strong, 0=cheap)', 'label_verified': False,
               'dataset_sha256': raw_hash, 'split_sha256': split_hash, 'source_classifier_sha256': digest(classifier_artifact),
@@ -198,8 +201,8 @@ def run(dataset, split_manifest, classifier_artifact, run_id):
     write_json(models / 'manifest.json', metadata)
     (output / 'summary.md').write_text(
         '# Evidence risk Router\n\n'
-        'Rule: Evidence=0.25*C+0.15*M+0.45*E+0.15*K; risk=1-Evidence; risk>0.8 chooses Strong. '
-        'E=int(has_explicit_error), K=int(n_error_patterns==1). The saved model approximates this rule.\n\n'
+        'Rule: Evidence=0.65125805*C+0.34874195*E; risk=1-Evidence; risk>0.55062538 chooses Strong. '
+        'E=int(has_explicit_error), K=int(n_error_patterns==1). The bundled proxy was trained on D-010.\n\n'
         f'Rule tier counts: {results["rule_counts"]}.\n\n'
         f'Validation model agreement: {results["validation_model_agreement"]}.\n\n'
         f'Nested CV model agreement: {results["nested_cv_model_agreement"]}.\n\n'
@@ -231,7 +234,7 @@ def predict(text, model_directory, mode='rule'):
         if mode == 'ml':
             model = joblib.load(directory / 'router.pkl')
             p = float(strong_probability(model, [values], manifest['feature_columns'])[0])
-            result.update(model_strong_probability=p, model_tier='strong' if p > RISK_THRESHOLD else 'cheap',
+            result.update(policy_version='D-010', proxy_threshold=PROXY_THRESHOLD, model_strong_probability=p, model_tier='strong' if p > PROXY_THRESHOLD else 'cheap',
                           routing_method='evidence_risk_ml_proxy')
         return result
     except Exception as exc:
