@@ -8,4 +8,6 @@ results/
 predictions/
 prediction_results/
 __pycache__/
+.pytest_cache/
+.idea/
 node_modules/

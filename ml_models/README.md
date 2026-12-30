@@ -1,9 +1,14 @@
 # ML model package
 
-This directory contains the trained Issue Classifier and Evidence Risk Router, their supporting Python source, tests, and model artifacts. Each model has a separate README with a file-by-file guide and inference example.
+This directory contains the trained Anomaly Detector, Issue Classifier, and Evidence Risk Router, their supporting Python source, tests, and model artifacts. Each model has a separate README with a file-by-file guide and inference example.
 
 ```text
 ml_models/
+├── anomaly_detector/
+│   ├── src/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── models/2026-12-30_rs_anomic_if_v2/
 ├── classifier/
 │   ├── src/
 │   ├── tests/

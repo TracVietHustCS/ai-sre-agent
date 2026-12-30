@@ -1,0 +1,75 @@
+{
+  "model": {
+    "n_estimators": 200,
+    "max_samples": 2048,
+    "contamination": "auto",
+    "random_state": 42,
+    "n_jobs": -1
+  },
+  "features": [
+    "cpu_usage_cores",
+    "memory_working_set_mb",
+    "memory_failure_rate",
+    "network_receive_bps",
+    "network_transmit_bps",
+    "network_receive_error_rate",
+    "network_transmit_error_rate",
+    "network_receive_drop_rate",
+    "req_rate"
+  ],
+  "fit_subset": "train NORMAL only",
+  "scaler": {
+    "feature_names": [
+      "cpu_usage_cores",
+      "memory_working_set_mb",
+      "memory_failure_rate",
+      "network_receive_bps",
+      "network_transmit_bps",
+      "network_receive_error_rate",
+      "network_transmit_error_rate",
+      "network_receive_drop_rate",
+      "req_rate"
+    ],
+    "mean": [
+      0.00681671729063011,
+      982.2836304059113,
+      2019.6320535784364,
+      535150.5654007817,
+      782097.0567483278,
+      0.0,
+      0.0,
+      0.0,
+      2.2188740479600284
+    ],
+    "scale": [
+      0.10706114675254298,
+      31.526378030030468,
+      48953.54504530502,
+      444757.92540193244,
+      654554.1672057849,
+      1.0,
+      1.0,
+      1.0,
+      1.6796513344522188
+    ],
+    "n_samples_seen": 35060
+  },
+  "smoothing_window": 12,
+  "smoothing_method": "causal_moving_average_within_group",
+  "threshold": 0.45415279832978567,
+  "split_manifest_sha256": "36eb73723a403521c67447b2e0d846f5edd3771c15fa822852bd721aefd7b1a3",
+  "input_sha256": {
+    "json": "9536f5175c8b13ad49c080acd93661a83cba50ef2087dae9941776ec2498f32b",
+    "manifest": "64196f72c2cd3bd13fb1601ab03b8a0023f742adce36b0fb30bff27d02d562b0",
+    "report": "8401b3c1f57107d0e536cd4fa08f516809cfcebe8b2505dfa77a5c45c2d0cc38"
+  },
+  "versions": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "sklearn": "1.10.0",
+    "joblib": "1.6.0"
+  },
+  "artifact_sha256": "310b1c62f907f24dd55d7f158b2d263049d2cedb3bbd3d7be6bafadd6cf3679f",
+  "reload_scores_equal": true,
+  "label_limitation": "Scenario-level supplied labels, not verified per-timestamp faults"
+}
