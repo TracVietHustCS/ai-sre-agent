@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+  namespace: demo
+  labels:
+    app.kubernetes.io/part-of: coffee-shop
+data:
+  SHOP_NAME: "Coffee Shop (Demo)"

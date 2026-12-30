@@ -24,9 +24,10 @@ variable "foundation_models" {
   description = "Model gọi trực tiếp theo region (on-demand)"
   type        = list(string)
   default = [
-    "amazon.nova-micro-v1:0",  # cheap
-    "amazon.nova-lite-v1:0",   # cheap-backup
-    "openai.gpt-oss-120b-1:0", # strong
+    "amazon.nova-micro-v1:0",       # cheap
+    "amazon.nova-lite-v1:0",        # cheap-backup
+    "openai.gpt-oss-120b-1:0",      # strong
+    "amazon.titan-embed-text-v2:0", # embed
   ]
 }
 
