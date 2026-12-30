@@ -146,3 +146,34 @@ def test_api_real_ml_result_selects_llm_tier(api, fake, monkeypatch):
 def test_api_limits_incident_text(api):
     response = api.post("/api/query", json={"thread_id": "too-long", "query": "investigate", "incident_text": "x" * 24001})
     assert response.status_code == 422
+
+
+def test_detector_alert_starts_one_agent_case(api, fake):
+    fake.structured["Diagnosis"] = [diagnosis("HEALTHY", target_deployment="shop-api")]
+    alert = {
+        "source": "anomaly-detector-if-v2",
+        "namespace": "demo",
+        "deployment": "shop-api",
+        "metric": "req_rate",
+        "value": 9.5,
+        "normal": 1.5,
+        "started_at": "2026-12-30T10:00:00+00:00",
+        "detail": {"rule": "isolation-forest-v2"},
+        "snapshot": {"req_rate": 9.5},
+    }
+    response = api.post("/api/alerts", json=alert)
+    assert response.status_code == 202
+    thread_id = response.json()["thread_id"]
+    state = main.app.state.graph.get_state(main._config(thread_id)).values
+    assert state["namespace"] == "demo"
+    assert state["target_deployment"] == "shop-api"
+    assert '"req_rate": 9.5' in state["incident_text"]
+
+    duplicate = api.post("/api/alerts", json=alert)
+    assert duplicate.status_code == 202
+    assert duplicate.json() == {"thread_id": thread_id, "status": "already_received"}
+
+
+def test_detector_alert_rejects_invalid_payload(api):
+    response = api.post("/api/alerts", json={"namespace": "demo", "deployment": "shop-api"})
+    assert response.status_code == 422

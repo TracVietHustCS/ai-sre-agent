@@ -1,9 +1,10 @@
-"""API HTTP cho agent-interface (dashboard). Chạy: uvicorn app.main:app --host 127.0.0.1 --port 8000
+"""API HTTP cho dashboard và anomaly detector. Chạy: uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Hai endpoint bắt buộc theo hợp đồng của agent-interface (README của nó, mục "Hợp đồng API"):
   POST /api/query     {"thread_id", "query", "namespace"}            → chạy ca mới tới chỗ chờ duyệt hoặc kết thúc
   POST /api/decision  {"thread_id", "decision", "feedback"}          → chạy tiếp từ chỗ chờ duyệt
 Cả hai trả AgentResponse (xem app/agent/parsing.py). Bảng pod của dashboard tự đọc kubeconfig, không qua đây.
+  POST /api/alerts   nhận cảnh báo detector, trả thread_id ngay và chạy chẩn đoán nền.
 
 Endpoint là hàm thường (def), FastAPI chạy chúng trong threadpool: graph gọi LLM và Kubernetes đồng bộ,
 một request có thể kéo dài tới khoảng 100 giây (bước verify). Mỗi thread_id có khoá riêng để hai request
@@ -12,12 +13,15 @@ cùng một cuộc hội thoại (bấm Duyệt hai lần) không chạy chồng
 from __future__ import annotations
 
 import logging
+import hashlib
+import json
 import threading
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from typing import Literal, Optional
+from datetime import datetime
+from typing import Any, Literal, Optional
 
-from fastapi import FastAPI
+from fastapi import BackgroundTasks, FastAPI
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
@@ -43,6 +47,18 @@ class DecisionRequest(BaseModel):
     feedback: Optional[str] = None
 
 
+class AlertRequest(BaseModel):
+    source: str = Field(min_length=1, max_length=100)
+    namespace: str = Field(min_length=1, max_length=253, pattern=r"^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$")
+    deployment: str = Field(min_length=1, max_length=253, pattern=r"^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$")
+    metric: str = Field(min_length=1, max_length=100)
+    value: Optional[float] = None
+    normal: Optional[float] = None
+    started_at: datetime
+    detail: dict[str, Any]
+    snapshot: dict[str, Optional[float]]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     with make_checkpointer() as saver:                    # Postgres nếu có DATABASE_URL, không thì bộ nhớ
@@ -55,6 +71,7 @@ app = FastAPI(title="AI SRE Agent", lifespan=lifespan)
 
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 _locks_guard = threading.Lock()
+_alerts_in_progress: set[str] = set()
 
 
 def _lock(thread_id: str) -> threading.Lock:
@@ -87,6 +104,37 @@ def _run(thread_id: str, payload) -> dict:
         (values.get("usage_log") or [])[n_usage:],
         error=error,
     )
+
+
+def _run_alert(thread_id: str, payload: dict) -> None:
+    try:
+        with _lock(thread_id):
+            _run(thread_id, payload)
+    finally:
+        with _locks_guard:
+            _alerts_in_progress.discard(thread_id)
+
+
+@app.post("/api/alerts", status_code=202)
+def receive_alert(alert: AlertRequest, background_tasks: BackgroundTasks) -> dict:
+    identity = f"{alert.source}|{alert.namespace}|{alert.deployment}|{alert.started_at.isoformat()}"
+    thread_id = "alert-" + hashlib.sha256(identity.encode()).hexdigest()[:24]
+    with _locks_guard:
+        if thread_id in _alerts_in_progress:
+            return {"thread_id": thread_id, "status": "processing"}
+        if app.state.graph.get_state(_config(thread_id)).values:
+            return {"thread_id": thread_id, "status": "already_received"}
+        _alerts_in_progress.add(thread_id)
+
+    incident_text = json.dumps(alert.model_dump(mode="json"), ensure_ascii=False)
+    payload = fresh_case(
+        f"Investigate anomaly in deployment {alert.deployment}, metric {alert.metric}.",
+        alert.namespace,
+        alert.deployment,
+        incident_text,
+    )
+    background_tasks.add_task(_run_alert, thread_id, payload)
+    return {"thread_id": thread_id, "status": "accepted"}
 
 
 @app.post("/api/query")
